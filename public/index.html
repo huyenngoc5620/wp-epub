@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MineEpub</title>
+  <link id="faviconLink" rel="icon" type="image/png" href="/mine-epub.PNG" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/mine-epub.PNG" />
+  <meta name="apple-mobile-web-app-title" content="MineEpub" />
+  <meta name="theme-color" content="#265947" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="brand-lockup">
+        <h1 class="brand-name">MineEpub</h1>
+      </div>
+      <p class="sub">Dán link truyện WordPress để tự động lấy văn án, gộp chương nhiều trang, mở khóa mật khẩu và xuất file EPUB.</p>
+    </header>
+
+    <div class="card">
+      <form id="startForm">
+        <label for="tocUrl">Link truyện</label>
+        <div class="row">
+          <div class="input-wrap">
+            <span class="input-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+            </span>
+            <input id="tocUrl" type="url" required placeholder="https://tenblog.wordpress.com/muc-luc-truyen/" />
+          </div>
+          <button id="startBtn" type="submit" aria-label="Chuyển đổi" title="Chuyển đổi">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text-sparkles preview-icon" aria-hidden="true">
+              <path d="M10 9H8"/>
+              <path d="M12.536 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8"/>
+              <path d="M13.5 17H8"/>
+              <path d="M15 8a1 1 0 0 1-1-1V2a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8z"/>
+              <path d="M16 13H8"/>
+              <path d="M18 22v-4"/>
+              <path d="M20 20h-4"/>
+              <path d="M20 8v1.127"/>
+              <path d="M21 13v2"/>
+              <path d="M22 14h-2"/>
+            </svg>
+            <span>Chuyển đổi</span>
+          </button>
+        </div>
+        <div id="startErr" class="err-text hidden"></div>
+      </form>
+    </div>
+
+    <div id="statusCard" class="card hidden">
+      <div class="book-header">
+        <div class="cover-col">
+          <div id="coverFrame" class="cover-frame">
+            <img id="coverImg" class="hidden" alt="Ảnh bìa truyện" referrerpolicy="no-referrer" />
+            <div id="coverFallback" class="cover-fallback" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+              </svg>
+            </div>
+          </div>
+          <div class="cover-actions">
+            <input id="coverFileInput" type="file" accept="image/*" class="hidden" />
+            <button id="uploadCoverBtn" type="button" class="btn-secondary btn-xs" title="Tải bìa lên">Đổi bìa</button>
+            <button id="genCoverBtn" type="button" class="btn-secondary btn-xs" title="Tự tạo bìa từ tên truyện">Tự tạo</button>
+          </div>
+        </div>
+
+        <div class="book-info">
+          <div class="meta-edit">
+            <input id="bookTitleInput" type="text" class="inline-title-input" placeholder="Tên truyện..." />
+            <div class="inline-author-row">
+              <span class="meta-label">Tác giả:</span>
+              <input id="bookAuthorInput" type="text" class="inline-author-input" placeholder="Chưa rõ tác giả" />
+            </div>
+            <div id="chapterProgressMeta" class="meta"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress-top">
+        <span id="statusBadge" class="badge">Khởi tạo</span>
+        <span id="progressPct" class="pct-label">0%</span>
+      </div>
+      <div class="bar"><div id="progressFill"></div></div>
+
+      <div id="pwBox" class="pw-box hidden">
+        <p><strong>Trang đang bị khóa bằng mật khẩu WordPress</strong></p>
+        <p id="pwInfo"></p>
+        <p id="pwErr" class="pw-err hidden"></p>
+        <form id="pwForm" class="row">
+          <input id="pwInput" type="password" placeholder="Nhập mật khẩu chương..." autocomplete="off" required />
+          <button id="togglePwBtn" type="button" class="btn-secondary">Hiện</button>
+          <button id="pwSubmitBtn" type="submit">Gửi &amp; tải tiếp</button>
+        </form>
+      </div>
+
+      <div id="downloadBox" class="download-box hidden">
+        <label for="fileNameInput">Tên file EPUB:</label>
+        <div class="row">
+          <input id="fileNameInput" type="text" placeholder="ten-truyen" spellcheck="false" />
+          <span class="file-suffix">.epub</span>
+          <button id="downloadBtn" type="button">Tải EPUB</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="retryBtn" type="button" class="btn-secondary btn-icon hidden" aria-label="Tải lại" title="Tải lại">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+            <path d="M21 3v5h-5"/>
+          </svg>
+        </button>
+        <button id="cancelBtn" type="button" class="btn-danger btn-icon hidden" aria-label="Hủy" title="Hủy">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/>
+            <path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <details id="synWrap" class="panel hidden">
+        <summary>Xem văn án truyện</summary>
+        <div id="synopsisBox" class="synopsis"></div>
+      </details>
+
+      <div class="log-panel">
+        <div class="log-header">
+          <span>Nhật ký xử lý (<span id="logCount">0</span>)</span>
+          <button id="toggleLogBtn" type="button" class="log-chip-btn">Thu gọn</button>
+        </div>
+        <div id="logsBox" class="log-feed"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden canvas để tự tạo ảnh bìa -->
+  <canvas id="coverCanvas" width="600" height="900" class="hidden"></canvas>
+
+  <script>
+    const STATUS_LABELS = {
+      fetching_toc: 'Đang lấy mục lục',
+      running: 'Đang tải chương',
+      need_password: 'Cần mật khẩu',
+      building: 'Đang đóng gói EPUB',
+      done: 'Hoàn tất',
+      error: 'Lỗi',
+      canceled: 'Đã hủy',
+    };
+
+    const startForm = document.getElementById('startForm');
+    const tocUrl = document.getElementById('tocUrl');
+    const startBtn = document.getElementById('startBtn');
+    const startErr = document.getElementById('startErr');
+    const statusCard = document.getElementById('statusCard');
+    const coverImg = document.getElementById('coverImg');
+    const coverFallback = document.getElementById('coverFallback');
+    const coverFileInput = document.getElementById('coverFileInput');
+    const uploadCoverBtn = document.getElementById('uploadCoverBtn');
+    const genCoverBtn = document.getElementById('genCoverBtn');
+    const coverCanvas = document.getElementById('coverCanvas');
+
+    const bookTitleInput = document.getElementById('bookTitleInput');
+    const bookAuthorInput = document.getElementById('bookAuthorInput');
+    const chapterProgressMeta = document.getElementById('chapterProgressMeta');
+
+    const statusBadge = document.getElementById('statusBadge');
+    const progressFill = document.getElementById('progressFill');
+    const progressPct = document.getElementById('progressPct');
+    const pwBox = document.getElementById('pwBox');
+    const pwInfo = document.getElementById('pwInfo');
+    const pwErr = document.getElementById('pwErr');
+    const pwForm = document.getElementById('pwForm');
+    const pwInput = document.getElementById('pwInput');
+    const pwSubmitBtn = document.getElementById('pwSubmitBtn');
+    const togglePwBtn = document.getElementById('togglePwBtn');
+    const downloadBox = document.getElementById('downloadBox');
+    const fileNameInput = document.getElementById('fileNameInput');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const retryBtn = document.getElementById('retryBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const synWrap = document.getElementById('synWrap');
+    const synopsisBox = document.getElementById('synopsisBox');
+    const logsBox = document.getElementById('logsBox');
+    const logCount = document.getElementById('logCount');
+    const toggleLogBtn = document.getElementById('toggleLogBtn');
+
+    let currentJobId = null;
+    let currentJobUrl = '';
+    let pollTimer = null;
+    let lastPwKey = '';
+    let lastCoverUrl = '';
+    let lastLogLen = -1;
+    let lastSuggestedName = '';
+    let userEditedTitle = false;
+    let userEditedAuthor = false;
+    let customCoverDataUrl = '';
+    let customCoverFile = null;
+
+    bookTitleInput.addEventListener('input', () => {
+      userEditedTitle = true;
+    });
+
+    bookAuthorInput.addEventListener('input', () => {
+      userEditedAuthor = true;
+    });
+
+    uploadCoverBtn.addEventListener('click', () => coverFileInput.click());
+
+    coverFileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      customCoverFile = file;
+      const reader = new FileReader();
+      reader.onload = () => {
+        customCoverDataUrl = String(reader.result || '');
+        showCoverSrc(customCoverDataUrl);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    genCoverBtn.addEventListener('click', () => {
+      const title = (bookTitleInput.value || 'MineEpub').trim();
+      const author = (bookAuthorInput.value || '').trim();
+      const dataUrl = generateCoverDataUrl(title, author);
+      customCoverDataUrl = dataUrl;
+      customCoverFile = null;
+      showCoverSrc(dataUrl);
+    });
+
+    function showCoverSrc(src) {
+      if (!src) {
+        coverImg.classList.add('hidden');
+        coverFallback.classList.remove('hidden');
+        coverImg.removeAttribute('src');
+        return;
+      }
+      coverImg.src = src;
+      coverImg.alt = 'Ảnh bìa ' + (bookTitleInput.value || 'truyện');
+      coverImg.classList.remove('hidden');
+      coverFallback.classList.add('hidden');
+    }
+
+    function generateCoverDataUrl(title, author) {
+      const ctx = coverCanvas.getContext('2d');
+      const w = coverCanvas.width;
+      const h = coverCanvas.height;
+
+      // Nền gradient xanh rừng / kem sang trọng
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#1d4738');
+      grad.addColorStop(1, '#2f6d57');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Khung viền mảnh
+      ctx.strokeStyle = 'rgba(244, 241, 234, 0.45)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(36, 36, w - 72, h - 72);
+
+      // Vẽ tên truyện tự xuống dòng
+      ctx.fillStyle = '#f6f3ee';
+      ctx.textAlign = 'center';
+      ctx.font = '700 44px system-ui, -apple-system, sans-serif';
+      const words = title.split(/\s+/);
+      const lines = [];
+      let line = '';
+      for (const word of words) {
+        const test = line ? line + ' ' + word : word;
+        if (ctx.measureText(test).width > w - 120 && line) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      const maxLines = lines.slice(0, 6);
+      const lineHeight = 58;
+      let y = Math.max(240, h / 2 - ((maxLines.length - 1) * lineHeight) / 2);
+      for (const l of maxLines) {
+        ctx.fillText(l, w / 2, y);
+        y += lineHeight;
+      }
+
+      // Vẽ tác giả
+      if (author) {
+        ctx.fillStyle = 'rgba(246, 243, 238, 0.82)';
+        ctx.font = '500 28px system-ui, -apple-system, sans-serif';
+        ctx.fillText(author, w / 2, h - 120);
+      }
+
+      return coverCanvas.toDataURL('image/png');
+    }
+
+    function sanitizeBaseFileName(raw) {
+      const cleaned = String(raw || '')
+        .replace(/\.epub$/i, '')
+        .replace(/[\/:*?"<>|]+/g, '-')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return cleaned || 'truyen';
+    }
+
+    coverImg.addEventListener('error', () => {
+      if (customCoverDataUrl && coverImg.src === customCoverDataUrl) return;
+      coverImg.classList.add('hidden');
+      coverFallback.classList.remove('hidden');
+      coverImg.removeAttribute('src');
+    });
+
+    function renderCover(data) {
+      if (customCoverDataUrl) {
+        showCoverSrc(customCoverDataUrl);
+        return;
+      }
+      const url = (
+        data.coverUrl || data.cover_url || data.coverImage || data.cover_image ||
+        data.cover || data.thumbnail || data.bookCover || data.image || ''
+      ).trim();
+
+      if (!url) {
+        lastCoverUrl = '';
+        showCoverSrc('');
+        return;
+      }
+
+      if (url !== lastCoverUrl) {
+        lastCoverUrl = url;
+        showCoverSrc(url);
+      }
+    }
+
+    function formatStatusBadgeText(data) {
+      if (data.status === 'done') return 'Hoàn tất';
+      if (data.status === 'error') return data.message || 'Lỗi';
+      if (data.status === 'canceled') return 'Đã hủy';
+      if (data.status === 'need_password') return 'Cần mật khẩu';
+      // Ưu tiên thông điệp cụ thể từ backend như "Đang tải chương 4" thay vì nhãn chung
+      const msg = String(data.message || '').trim();
+      if (msg) return msg;
+      return STATUS_LABELS[data.status] || data.status || 'Đang xử lý';
+    }
+
+    function parseLogLine(raw) {
+      const str = String(raw || '').trim();
+      const match = str.match(/^\[(\d{1,2}:\d{2}(?::\d{2})?)\]\s*(.*)$/);
+      const time = match ? match[1] : '';
+      const text = match ? match[2] : str;
+      const lower = text.toLowerCase();
+
+      let level = 'info';
+      if (/lỗi|error|fail|sai mật khẩu|thất bại/.test(lower)) level = 'err';
+      else if (/cảnh báo|warn|khóa|password|retry|thử lại/.test(lower)) level = 'warn';
+      else if (/hoàn tất|done|thành công|xong|epub/.test(lower)) level = 'ok';
+      return { time, text, level };
+    }
+
+    function renderLogs(logs) {
+      const list = Array.isArray(logs) ? logs : [];
+      logCount.textContent = list.length;
+      if (list.length === lastLogLen) return;
+      lastLogLen = list.length;
+
+      const nearBottom = logsBox.scrollHeight - logsBox.scrollTop - logsBox.clientHeight < 48;
+      logsBox.innerHTML = '';
+
+      if (!list.length) {
+        const empty = document.createElement('div');
+        empty.className = 'log-empty';
+        empty.textContent = 'Chưa có nhật ký nào.';
+        logsBox.appendChild(empty);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const raw of list) {
+        const { time, text, level } = parseLogLine(raw);
+        const item = document.createElement('div');
+        item.className = 'log-item ' + level;
+
+        const tEl = document.createElement('span');
+        tEl.className = 'log-time';
+        tEl.textContent = time || '--:--';
+
+        const dot = document.createElement('span');
+        dot.className = 'log-dot';
+
+        const msgEl = document.createElement('span');
+        msgEl.className = 'log-text';
+        msgEl.textContent = text;
+
+        item.append(tEl, dot, msgEl);
+        frag.appendChild(item);
+      }
+      logsBox.appendChild(frag);
+      if (nearBottom || list.length <= 6) logsBox.scrollTop = logsBox.scrollHeight;
+    }
+
+    toggleLogBtn.addEventListener('click', () => {
+      const collapsed = logsBox.classList.toggle('hidden');
+      toggleLogBtn.textContent = collapsed ? 'Mở rộng' : 'Thu gọn';
+    });
+
+    function stopPolling() {
+      if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    }
+    function schedulePoll() {
+      stopPolling();
+      pollTimer = setTimeout(pollJob, 1000);
+    }
+
+    function renderJob(data) {
+      statusCard.classList.remove('hidden');
+      renderCover(data);
+
+      // Cho phép sửa tên truyện & tác giả ngay khi vừa lấy được thông tin
+      if (!userEditedTitle && data.bookTitle) {
+        bookTitleInput.value = data.bookTitle;
+      }
+      if (!userEditedAuthor && data.author) {
+        bookAuthorInput.value = data.author;
+      }
+
+      chapterProgressMeta.textContent = data.totalChapters > 0
+        ? data.completedChapters + ' / ' + data.totalChapters + ' chương'
+        : '';
+
+      statusBadge.textContent = formatStatusBadgeText(data);
+      statusBadge.className = 'badge ' + data.status;
+
+      const pct = data.totalChapters > 0
+        ? Math.round((data.completedChapters / data.totalChapters) * 100)
+        : (data.status === 'done' ? 100 : 0);
+      progressFill.style.width = pct + '%';
+      progressPct.textContent = pct + '%';
+
+      synWrap.classList.toggle('hidden', !data.synopsisText);
+      if (data.synopsisText) synopsisBox.textContent = data.synopsisText;
+
+      if (data.status === 'need_password' && data.passwordPrompt) {
+        const p = data.passwordPrompt;
+        const key = p.url + '|' + p.wrongCount;
+        pwBox.classList.remove('hidden');
+        pwInfo.innerHTML = '';
+        const strong = document.createElement('strong');
+        strong.textContent = p.chapterTitle + ' — ';
+        const link = document.createElement('a');
+        link.href = p.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = p.url;
+        pwInfo.append(strong, link);
+        pwErr.textContent = p.error || '';
+        pwErr.classList.toggle('hidden', !p.error);
+        if (key !== lastPwKey) { lastPwKey = key; pwInput.focus(); }
+      } else {
+        pwBox.classList.add('hidden');
+        lastPwKey = '';
+      }
+
+      if (data.epubReady && data.status === 'done') {
+        const suggested = sanitizeBaseFileName(bookTitleInput.value || data.fileName || data.bookTitle || 'truyen');
+        if (!fileNameInput.value.trim() || fileNameInput.value === lastSuggestedName) {
+          fileNameInput.value = suggested;
+        }
+        lastSuggestedName = suggested;
+        downloadBox.classList.remove('hidden');
+      } else {
+        downloadBox.classList.add('hidden');
+      }
+
+      const active = ['fetching_toc', 'running', 'need_password', 'building'].includes(data.status);
+      const isError = data.status === 'error';
+      cancelBtn.classList.toggle('hidden', !(active || isError));
+      retryBtn.classList.toggle('hidden', !isError);
+      startBtn.disabled = active;
+
+      renderLogs(data.logs);
+
+      if (active) schedulePoll();
+      else stopPolling();
+    }
+
+    async function startJob(url) {
+      startErr.classList.add('hidden');
+      startBtn.disabled = true;
+      stopPolling();
+      lastLogLen = -1;
+      lastSuggestedName = '';
+      lastCoverUrl = '';
+      userEditedTitle = false;
+      userEditedAuthor = false;
+      customCoverDataUrl = '';
+      customCoverFile = null;
+      bookTitleInput.value = '';
+      bookAuthorInput.value = '';
+      fileNameInput.value = '';
+      currentJobUrl = url;
+
+      try {
+        const res = await fetch('/api/jobs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Không thể tạo tác vụ');
+        currentJobId = data.jobId;
+        pwInput.value = '';
+        pollJob();
+      } catch (err) {
+        startErr.textContent = err.message;
+        startErr.classList.remove('hidden');
+        startBtn.disabled = false;
+      }
+    }
+
+    downloadBtn.addEventListener('click', async () => {
+      if (!currentJobId) return;
+      const finalName = sanitizeBaseFileName(fileNameInput.value) + '.epub';
+      fileNameInput.value = sanitizeBaseFileName(finalName);
+
+      downloadBtn.disabled = true;
+      const prevText = downloadBtn.textContent;
+      downloadBtn.textContent = 'Đang tải...';
+      try {
+        const params = new URLSearchParams({
+          filename: finalName,
+          title: bookTitleInput.value.trim(),
+          author: bookAuthorInput.value.trim(),
+        });
+        const url = '/api/jobs/' + encodeURIComponent(currentJobId) + '/download?' + params.toString();
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Không thể tải file EPUB');
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = finalName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+      } catch (err) {
+        statusBadge.textContent = err.message;
+        statusBadge.className = 'badge error';
+      } finally {
+        downloadBtn.disabled = false;
+        downloadBtn.textContent = prevText;
+      }
+    });
+
+    async function pollJob() {
+      if (!currentJobId) return;
+      try {
+        const res = await fetch('/api/jobs/' + encodeURIComponent(currentJobId));
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Lỗi đọc trạng thái');
+        renderJob(data);
+      } catch (err) {
+        statusBadge.textContent = 'Lỗi kết nối: ' + err.message;
+        statusBadge.className = 'badge error';
+        schedulePoll();
+      }
+    }
+
+    startForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      startJob(tocUrl.value.trim());
+    });
+
+    retryBtn.addEventListener('click', () => {
+      const url = currentJobUrl || tocUrl.value.trim();
+      if (url) startJob(url);
+    });
+
+    pwForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentJobId) return;
+      pwSubmitBtn.disabled = true;
+      pwErr.classList.add('hidden');
+      try {
+        const res = await fetch('/api/jobs/' + encodeURIComponent(currentJobId) + '/password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: pwInput.value }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gửi mật khẩu thất bại');
+        if (!data.accepted) {
+          pwErr.textContent = data.message || 'Mật khẩu sai, vui lòng nhập lại.';
+          pwErr.classList.remove('hidden');
+          pwInput.select();
+        } else {
+          pwInput.value = '';
+        }
+        pollJob();
+      } catch (err) {
+        pwErr.textContent = err.message;
+        pwErr.classList.remove('hidden');
+      } finally {
+        pwSubmitBtn.disabled = false;
+      }
+    });
+
+    togglePwBtn.addEventListener('click', () => {
+      const hidden = pwInput.type === 'password';
+      pwInput.type = hidden ? 'text' : 'password';
+      togglePwBtn.textContent = hidden ? 'Ẩn' : 'Hiện';
+    });
+
+    cancelBtn.addEventListener('click', async () => {
+      if (!currentJobId) return;
+      cancelBtn.disabled = true;
+      await fetch('/api/jobs/' + encodeURIComponent(currentJobId) + '/cancel', { method: 'POST' });
+      cancelBtn.disabled = false;
+      pollJob();
+    });
+  </script>
+</body>
+</html>
