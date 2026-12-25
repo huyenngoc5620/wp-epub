@@ -9,7 +9,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
 
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '3mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const jobs = new Map();
@@ -193,9 +193,17 @@ function detectPasswordForm($, pageUrl) {
   return null;
 }
 
+function formatLockedMessage(title) {
+  const clean = String(title || '').trim();
+  if (/^(chương|trang|ngoại\s*truyện|phiên\s*ngoại|phần|quyển)\b/i.test(clean)) {
+    return `${clean} có mật khẩu. Vui lòng nhập mật khẩu để tải tiếp.`;
+  }
+  return `Chương ${clean} có mật khẩu. Vui lòng nhập mật khẩu để tải tiếp.`;
+}
+
 function waitForPasswordUnlock(job, chapterTitle, url, formInfo) {
   job.status = 'need_password';
-  job.message = `Chương "${chapterTitle}" có mật khẩu. Vui lòng nhập mật khẩu để tải tiếp.`;
+  job.message = formatLockedMessage(chapterTitle);
   job.passwordPrompt = {
     chapterTitle,
     url,
@@ -203,7 +211,7 @@ function waitForPasswordUnlock(job, chapterTitle, url, formInfo) {
     error: '',
     ...formInfo,
   };
-  addLog(job, `Dừng tại "${chapterTitle}" — cần mật khẩu.`);
+  addLog(job, `Dừng tại ${chapterTitle} — cần mật khẩu.`);
 
   return new Promise((resolve, reject) => {
     job._pwResolve = resolve;
@@ -375,6 +383,17 @@ function isNonChapterUrl(norm, tocNormSet) {
   return false;
 }
 
+function normalizeChapterTitle(title, prevText, normUrl) {
+  let t = String(title || '').replace(/\s+/g, ' ').trim();
+  if (/^hương\b/i.test(t)) {
+    const prev = String(prevText || '').trimEnd();
+    if (/[cC]$/.test(prev) || (normUrl && /chuong[-_ ]?\d/i.test(normUrl))) {
+      t = (prev.endsWith('c') ? 'c' : 'C') + t;
+    }
+  }
+  return t;
+}
+
 function parseTocChapters($, tocUrl, tocHost, tocNormSet) {
   const root = getContentRoot($).clone();
   removeNoise($, root);
@@ -385,10 +404,12 @@ function parseTocChapters($, tocUrl, tocHost, tocNormSet) {
     const a = $(el);
     const href = a.attr('href');
     if (!href || /^(#|javascript:|mailto:|tel:)/i.test(href.trim())) return;
-    const text = a.text().replace(/\s+/g, ' ').trim();
-    if (!text) return;
+    const rawText = a.text().replace(/\s+/g, ' ').trim();
+    if (!rawText) return;
     const norm = normalizeUrl(href, tocUrl);
     if (!norm || isNonChapterUrl(norm, tocNormSet)) return;
+    const prev = el.prev && el.prev.type === 'text' ? el.prev.data : '';
+    const text = normalizeChapterTitle(rawText, prev, norm);
     const sameHost = rootHost(new URL(norm).hostname) === tocHost;
     candidates.push({ url: norm, title: text, sameHost });
   });
@@ -834,7 +855,70 @@ ${bodyHtml}
 </html>`;
 }
 
+function wrapSvgLines(text, maxChars, maxLines) {
+  const words = String(text || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  const lines = [];
+  let cur = '';
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (next.length > maxChars && cur) {
+      lines.push(cur);
+      cur = w;
+      if (lines.length === maxLines - 1) break;
+    } else {
+      cur = next;
+    }
+  }
+  const usedWords = lines.join(' ').split(' ').filter(Boolean).length;
+  const rest = words.slice(usedWords).join(' ');
+  if (rest) {
+    lines.push(rest.length > maxChars + 4 ? `${rest.slice(0, maxChars + 2).trim()}…` : rest);
+  }
+  return lines.length ? lines : ['Không rõ tiêu đề'];
+}
+
+function buildSvgCover(title, author) {
+  const safeTitle = String(title || 'Không rõ tiêu đề').normalize('NFC');
+  const safeAuthor = author && author !== 'Không rõ' ? String(author).normalize('NFC') : '';
+  const fontSize = safeTitle.length > 42 ? 36 : safeTitle.length > 26 ? 42 : 48;
+  const maxChars = safeTitle.length > 42 ? 19 : safeTitle.length > 26 ? 16 : 13;
+  const lines = wrapSvgLines(safeTitle, maxChars, 5);
+  const lineHeight = Math.round(fontSize * 1.32);
+  const startY = Math.round(410 - ((lines.length - 1) * lineHeight) / 2);
+  const titleSvg = lines
+    .map(
+      (line, i) =>
+        `<text x="300" y="${startY + i * lineHeight}" text-anchor="middle" fill="#fffdf8" font-family="Georgia, serif" font-size="${fontSize}" font-weight="700">${escapeXml(
+          line
+        )}</text>`
+    )
+    .join('\n  ');
+  const authorSvg = safeAuthor
+    ? `<text x="300" y="775" text-anchor="middle" fill="#d8e5de" font-family="system-ui, sans-serif" font-size="24" font-weight="500">${escapeXml(
+        safeAuthor.slice(0, 40)
+      )}</text>`
+    : '';
+  const svg = `<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e4a3b"/>
+      <stop offset="100%" stop-color="#102b22"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="900" fill="url(#bg)"/>
+  <rect x="34" y="34" width="532" height="832" rx="14" fill="none" stroke="#c9b37e" stroke-opacity="0.55" stroke-width="2"/>
+  <rect x="46" y="46" width="508" height="808" rx="10" fill="none" stroke="#c9b37e" stroke-opacity="0.25" stroke-width="1"/>
+  <line x1="230" y1="150" x2="370" y2="150" stroke="#c9b37e" stroke-opacity="0.7" stroke-width="2"/>
+  ${titleSvg}
+  <line x1="250" y1="715" x2="350" y2="715" stroke="#c9b37e" stroke-opacity="0.6" stroke-width="1.5"/>
+  ${authorSvg}
+</svg>`;
+  return { data: Buffer.from(svg, 'utf8'), ext: 'svg', mediaType: 'image/svg+xml' };
+}
+
 function buildEpub({ title, author, synopsisHtml, chapters, cover }) {
+  const effectiveCover = cover || buildSvgCover(title, author);
   const bookId = `urn:uuid:${crypto.randomUUID()}`;
   const modified = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 
@@ -872,15 +956,19 @@ hr { border: none; border-top: 1px solid #999; width: 40%; margin: 1.5em auto; }
   const ncxEntries = [];
   let playOrder = 1;
 
-  if (cover) {
-    const coverImgName = `cover.${cover.ext}`;
-    entries.push({ name: `OEBPS/${coverImgName}`, data: cover.data, store: true });
+  if (effectiveCover) {
+    const coverImgName = `cover.${effectiveCover.ext}`;
+    entries.push({
+      name: `OEBPS/${coverImgName}`,
+      data: effectiveCover.data,
+      store: effectiveCover.ext !== 'svg',
+    });
     entries.push({
       name: 'OEBPS/cover.xhtml',
       data: wrapXhtml('Bìa', `<div class="cover"><img src="${coverImgName}" alt="${escapeXml(title)}"/></div>`),
     });
     manifestItems.push(
-      `<item id="cover-img" href="${coverImgName}" media-type="${cover.mediaType}" properties="cover-image"/>`,
+      `<item id="cover-img" href="${coverImgName}" media-type="${effectiveCover.mediaType}" properties="cover-image"/>`,
       '<item id="cover-page" href="cover.xhtml" media-type="application/xhtml+xml"/>'
     );
     spineItems.push('<itemref idref="cover-page"/>');
@@ -1052,13 +1140,20 @@ async function runJob(job) {
     addLog(job, `Truyện: "${job.bookTitle}" (${job.totalChapters} chương).`);
 
     const coverPromise = fetchCoverImage(coverCandidates, tocNorm, job).then((cover) => {
+      job.coverChecked = true;
       if (cover) {
         job.cover = cover;
+        job.hasRealCover = true;
         job.coverUrl = `/api/jobs/${job.id}/cover`;
         addLog(job, 'Đã lấy được ảnh bìa truyện.');
-      } else if (coverCandidates.length) {
+      } else {
+        job.hasRealCover = false;
         job.coverUrl = '';
-        addLog(job, 'Không tải được ảnh bìa hợp lệ.');
+        if (coverCandidates.length) {
+          addLog(job, 'Không tải được ảnh bìa hợp lệ — tự tạo bìa từ tên truyện.');
+        } else {
+          addLog(job, 'Truyện không có ảnh bìa — tự tạo bìa từ tên truyện.');
+        }
       }
       return cover;
     });
@@ -1121,11 +1216,14 @@ async function runJob(job) {
     job.status = 'building';
     job.message = 'Đang đóng gói file EPUB 3...';
     const cover = await coverPromise;
-    job.epubBuffer = buildEpub({
+    job.epubSource = {
       title: job.bookTitle,
       author: job.author,
       synopsisHtml,
       chapters: builtChapters,
+    };
+    job.epubBuffer = buildEpub({
+      ...job.epubSource,
       cover,
     });
     job.fileName = buildDefaultFileName(job.bookTitle, job.author);
@@ -1150,6 +1248,10 @@ async function runJob(job) {
   }
 }
 
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, uptime: Math.floor(process.uptime()) });
+});
+
 app.post('/api/jobs', (req, res) => {
   const tocUrl = validateHttpUrl(req.body && req.body.url);
   if (!tocUrl) {
@@ -1165,6 +1267,8 @@ app.post('/api/jobs', (req, res) => {
     author: '',
     coverUrl: '',
     cover: null,
+    hasRealCover: false,
+    coverChecked: false,
     synopsisText: '',
     totalChapters: 0,
     completedChapters: 0,
@@ -1173,6 +1277,7 @@ app.post('/api/jobs', (req, res) => {
     logs: [],
     error: null,
     fileName: '',
+    epubSource: null,
     epubBuffer: null,
     canceled: false,
     cookies: new Map(),
@@ -1194,6 +1299,8 @@ app.get('/api/jobs/:id', (req, res) => {
     bookTitle: job.bookTitle,
     author: job.author,
     coverUrl: job.coverUrl,
+    hasRealCover: job.hasRealCover,
+    coverChecked: job.coverChecked,
     synopsisText: job.synopsisText,
     totalChapters: job.totalChapters,
     completedChapters: job.completedChapters,
@@ -1260,7 +1367,7 @@ app.post('/api/jobs/:id/password', async (req, res) => {
       prompt.wrongCount += 1;
       prompt.error = 'Mật khẩu sai, vui lòng nhập lại.';
       Object.assign(prompt, stillLocked);
-      addLog(job, `Sai mật khẩu tại "${prompt.chapterTitle}" (lần ${prompt.wrongCount}).`);
+      addLog(job, `Sai mật khẩu tại ${prompt.chapterTitle} (lần ${prompt.wrongCount}).`);
       return res.json({ ok: true, accepted: false, message: prompt.error });
     }
 
@@ -1269,8 +1376,8 @@ app.post('/api/jobs/:id/password', async (req, res) => {
     job._pwResolve = null;
     job._pwReject = null;
     job.status = 'running';
-    job.message = `Đã mở khóa "${prompt.chapterTitle}", đang tải tiếp...`;
-    addLog(job, `Mở khóa thành công "${prompt.chapterTitle}".`);
+    job.message = `Đã mở khóa ${prompt.chapterTitle}, đang tải tiếp...`;
+    addLog(job, `Mở khóa thành công ${prompt.chapterTitle}.`);
     if (resolver) resolver(check);
     return res.json({ ok: true, accepted: true, message: 'Mở khóa thành công.' });
   } catch (err) {
@@ -1291,6 +1398,13 @@ app.post('/api/jobs/:id/cancel', (req, res) => {
   res.json({ ok: true });
 });
 
+function sendEpubResponse(res, downloadName, buffer) {
+  const encoded = encodeURIComponent(downloadName);
+  res.setHeader('Content-Type', 'application/epub+zip');
+  res.setHeader('Content-Disposition', `attachment; filename="book.epub"; filename*=UTF-8''${encoded}`);
+  res.send(buffer);
+}
+
 app.get('/api/jobs/:id/download', (req, res) => {
   const job = jobs.get(req.params.id);
   if (!job || !job.epubBuffer) {
@@ -1298,10 +1412,45 @@ app.get('/api/jobs/:id/download', (req, res) => {
   }
   const requested = typeof req.query.filename === 'string' && req.query.filename.trim();
   const downloadName = requested ? safeFileName(requested) : job.fileName;
-  const encoded = encodeURIComponent(downloadName);
-  res.setHeader('Content-Type', 'application/epub+zip');
-  res.setHeader('Content-Disposition', `attachment; filename="book.epub"; filename*=UTF-8''${encoded}`);
-  res.send(job.epubBuffer);
+  sendEpubResponse(res, downloadName, job.epubBuffer);
+});
+
+app.post('/api/jobs/:id/download', (req, res) => {
+  const job = jobs.get(req.params.id);
+  if (!job || !job.epubBuffer || !job.epubSource) {
+    return res.status(404).json({ error: 'Chưa có file EPUB để tải.' });
+  }
+  const body = req.body || {};
+  const downloadName = body.filename ? safeFileName(body.filename) : job.fileName;
+  const newTitle = typeof body.title === 'string' && body.title.trim() ? body.title.trim().normalize('NFC') : job.epubSource.title;
+  const newAuthor = typeof body.author === 'string' && body.author.trim() ? body.author.trim().normalize('NFC') : job.epubSource.author;
+
+  let generatedCover = null;
+  if (!job.hasRealCover && typeof body.coverDataUrl === 'string') {
+    const m = body.coverDataUrl.match(/^data:image\/png;base64,([A-Za-z0-9+/=]+)$/);
+    if (m) {
+      const buf = Buffer.from(m[1], 'base64');
+      if (buf.length > 512 && buf.length <= 2 * 1024 * 1024) {
+        generatedCover = { data: buf, ext: 'png', mediaType: 'image/png' };
+      }
+    }
+  }
+
+  const needsRebuild =
+    newTitle !== job.epubSource.title ||
+    newAuthor !== job.epubSource.author ||
+    Boolean(generatedCover);
+
+  const buffer = needsRebuild
+    ? buildEpub({
+        ...job.epubSource,
+        title: newTitle,
+        author: newAuthor,
+        cover: job.hasRealCover ? job.cover : generatedCover,
+      })
+    : job.epubBuffer;
+
+  sendEpubResponse(res, downloadName, buffer);
 });
 
 app.listen(PORT, () => {
