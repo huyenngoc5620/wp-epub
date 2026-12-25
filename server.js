@@ -283,16 +283,32 @@ function removeNoise($, root) {
   root.find(noise).remove();
 }
 
-function extractPageTitle($) {
+function cleanBookTitle(raw) {
+  let t = String(raw || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+  t = t.replace(/^(?:mục\s*lục|danh\s*sách\s*chương|list\s*chương|toc)\s*[:：\-–—|]+\s*/i, '');
+  t = t.replace(/\s*[:：\-–—|]+\s*(?:mục\s*lục|danh\s*sách\s*chương|list\s*chương|toc)\s*$/i, '');
+  return t.trim() || String(raw || '').trim();
+}
+
+function extractPageTitle($, stripTocSuffix = false) {
   const sels = ['h1.entry-title', 'h1.post-title', 'h1.page-title', 'article h1', 'h1'];
+  let result = '';
   for (const sel of sels) {
     const text = $(sel).first().text().replace(/\s+/g, ' ').trim();
-    if (text) return text;
+    if (text) {
+      result = text;
+      break;
+    }
   }
-  const og = $('meta[property="og:title"]').attr('content');
-  if (og && og.trim()) return og.trim();
-  const title = $('title').text().replace(/\s+/g, ' ').trim();
-  return title ? title.split(/\s*[|–—-]\s*/)[0].trim() : 'Không rõ tiêu đề';
+  if (!result) {
+    const og = $('meta[property="og:title"]').attr('content');
+    if (og && og.trim()) result = og.trim();
+  }
+  if (!result) {
+    const title = $('title').text().replace(/\s+/g, ' ').trim();
+    result = title ? title.split(/\s*[|–—-]\s*/)[0].trim() : 'Không rõ tiêu đề';
+  }
+  return stripTocSuffix ? cleanBookTitle(result) : result;
 }
 
 function extractPaginationUrls($, currentUrl, baseUrl) {
@@ -624,13 +640,46 @@ function toCleanXhtml(root, $) {
   return parts.join('\n');
 }
 
+function extractBlockText($, root) {
+  const copy = root.clone();
+  copy.find('br').replaceWith('\n');
+  copy.find('p, div, li, h1, h2, h3, h4, h5, h6, tr, blockquote, hr').each((_, el) => {
+    $(el).append('\n');
+  });
+  return copy
+    .text()
+    .replace(/\u00a0/g, ' ')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n[ \t]+/g, '\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function cleanAuthorName(raw) {
+  let a = String(raw || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+  // Stop right before common Vietnamese novel metadata labels even if glued without a separator
+  const labelStop =
+    /(?:^|\s*)(?:Thể\s*loại|Tình\s*trạng|Editor|Edit|Convert|Nguồn|Trans(?:lator)?|Beta|Số\s*chương|Độ\s*dài|Coupling|CP|Nhân\s*vật|Cảnh\s*báo|Warning|Tags?|Văn\s*án|Pass(?:word)?|Mật\s*khẩu|Link|Raw|QT|Ghi\s*chú|Ngày\s*đăng|Hoàn\s*thành|Lịch\s*đăng)\s*[:：]/i;
+  const stopMatch = a.match(labelStop);
+  if (stopMatch && typeof stopMatch.index === 'number') {
+    a = a.slice(0, stopMatch.index).trim();
+  }
+  a = a.replace(/\s*\((?:tạm\s*dịch|dịch\s*tên|hay\s*còn\s*gọi|tức)\b[^)]*\)?/gi, '').trim();
+  a = a.replace(/\s*[|•;,\-–—]+\s*$/, '').trim();
+  return a.slice(0, 80);
+}
+
 function extractAuthor($, synopsisText) {
   const m = String(synopsisText || '').match(/Tác\s*giả\s*[:：\-–]\s*([^\n\r|•]+)/i);
-  if (m && m[1].trim()) return m[1].trim().slice(0, 120);
+  if (m && m[1].trim()) {
+    const cleaned = cleanAuthorName(m[1]);
+    if (cleaned) return cleaned;
+  }
   const meta = $('meta[name="author"]').attr('content');
-  if (meta && meta.trim()) return meta.trim();
+  if (meta && meta.trim()) return cleanAuthorName(meta) || meta.trim();
   const byline = $('.author a, .byline a, .entry-author a').first().text().trim();
-  if (byline) return byline;
+  if (byline) return cleanAuthorName(byline) || byline;
   return 'Không rõ';
 }
 
@@ -1110,7 +1159,7 @@ async function runJob(job) {
       await sleep(200);
     }
 
-    job.bookTitle = extractPageTitle(tocPage.$);
+    job.bookTitle = extractPageTitle(tocPage.$, true);
     const coverCandidates = detectCoverCandidates(tocPage.$, tocNorm);
     if (coverCandidates.length) {
       job.coverUrl = coverCandidates[0];
@@ -1132,8 +1181,9 @@ async function runJob(job) {
 
     const synRoot = extractSynopsis(tocPage.$, chapterSeen, tocNorm);
     const synopsisHtml = toCleanXhtml(synRoot, tocPage.$);
-    job.synopsisText = synRoot.text().replace(/\n{3,}/g, '\n\n').trim().slice(0, 1500);
-    job.author = extractAuthor(tocPage.$, job.synopsisText);
+    const fullSynopsisText = extractBlockText(tocPage.$, synRoot);
+    job.synopsisText = fullSynopsisText.slice(0, 1500);
+    job.author = extractAuthor(tocPage.$, fullSynopsisText);
     job.fileName = buildDefaultFileName(job.bookTitle, job.author);
     job.totalChapters = chapterList.length;
 
