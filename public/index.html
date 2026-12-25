@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Chuyển từ Wordpress sang Epub</title>
+  <title>Mine Epub</title>
   <link
     id="faviconLink"
     rel="icon"
     type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ffffff'/%3E%3Ctext x='32' y='40' text-anchor='middle' font-family='system-ui,-apple-system,sans-serif' font-size='21' font-weight='800' fill='%230b7a53'%3EMine%3C/text%3E%3C/svg%3E"
+    href="/mine-epub.png"
   />
   <style>
     :root {
@@ -271,12 +271,6 @@
   <div class="wrap">
     <header class="hero">
       <div class="brand-lockup">
-        <img
-          id="brandLogo"
-          class="brand-logo"
-          alt="Logo Mine"
-          src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 56'%3E%3Ctext x='6' y='40' font-family='system-ui,-apple-system,sans-serif' font-size='40' font-weight='800' fill='%230b7a53'%3EMine%3C/text%3E%3C/svg%3E"
-        />
         <h1 class="brand-name">MineEpub</h1>
       </div>
       <p class="sub">Dán link truyện WordPress để tự động lấy văn án, gộp chương nhiều trang, mở khóa mật khẩu và xuất file EPUB.</p>
@@ -348,7 +342,7 @@
       </div>
 
       <div class="actions">
-        <button id="cancelBtn" type="button" class="btn-danger hidden">Hủy tác vụ</button>
+        <button id="cancelBtn" type="button" class="btn-danger hidden">Hủy</button>
       </div>
 
       <details id="synWrap" class="panel hidden">
@@ -444,23 +438,28 @@
       coverImg.removeAttribute('src');
     });
 
-    function renderCover(data) {
-      const url = (data.coverUrl || data.coverImage || data.cover || data.thumbnail || '').trim();
-      if (!url) {
-        lastCoverUrl = '';
-        coverImg.classList.add('hidden');
-        coverFallback.classList.remove('hidden');
-        coverImg.removeAttribute('src');
-        return;
-      }
-      if (url !== lastCoverUrl) {
-        lastCoverUrl = url;
-        coverImg.alt = 'Ảnh bìa ' + (data.bookTitle || 'truyện');
-        coverImg.src = url;
-        coverImg.classList.remove('hidden');
-        coverFallback.classList.add('hidden');
-      }
-    }
+  function renderCover(data) {
+  const url = (
+    data.coverUrl || data.cover_url || data.coverImage || data.cover_image ||
+    data.cover || data.thumbnail || data.bookCover || data.image || ''
+  ).trim();
+
+  if (!url) {
+    lastCoverUrl = '';
+    coverImg.classList.add('hidden');
+    coverFallback.classList.remove('hidden');
+    coverImg.removeAttribute('src');
+    return;
+  }
+
+  if (url !== lastCoverUrl) {
+    lastCoverUrl = url;
+    coverImg.alt = 'Ảnh bìa ' + (data.bookTitle || 'truyện');
+    coverImg.src = url;
+    coverImg.classList.remove('hidden');
+    coverFallback.classList.add('hidden');
+  }
+}
 
     function parseLogLine(raw) {
       const str = String(raw || '').trim();
