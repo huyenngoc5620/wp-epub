@@ -7,9 +7,10 @@
   <link
     id="faviconLink"
     rel="icon"
-    type="image/svg+xml"
-    href="/mine-epub.PNG"
+    type="image/png"
+    href="/Mine-epub.PNG"
   />
+  <link rel="apple-touch-icon" href="/Mine-epub.PNG" />
   <style>
     :root {
       --bg: #f4f1ea;
@@ -64,14 +65,13 @@
       margin-bottom: 8px;
     }
     .brand-logo {
-      height: 38px;
-      width: auto;
-      padding: 4px 12px;
+      height: 44px;
+      width: 44px;
       border-radius: 12px;
-      background: #ffffff;
+      background: #f7fbf9;
       border: 1px solid var(--border);
-      object-fit: contain;
-      box-shadow: 0 4px 12px -4px rgba(28, 26, 23, 0.08);
+      object-fit: cover;
+      box-shadow: 0 4px 12px -4px rgba(28, 26, 23, 0.12);
     }
     .brand-name {
       margin: 0;
@@ -174,11 +174,19 @@
       font-size: 0.82rem;
       color: var(--muted);
     }
+    .file-input-group {
+      display: flex;
+      flex: 1;
+      gap: 6px;
+      align-items: stretch;
+      min-width: 0;
+    }
     .file-suffix {
       display: inline-flex;
       align-items: center;
+      flex-shrink: 0;
       padding: 0 12px;
-      border-radius: var(--radius-sm);
+      border-radius: var(--radius-md);
       border: 1.5px solid var(--border);
       background: #f3efe7;
       color: var(--muted);
@@ -263,7 +271,6 @@
       .row { flex-direction: column; }
       .book-header { gap: 12px; }
       .cover-frame { width: 68px; }
-      .file-suffix { justify-content: center; padding: 8px 12px; }
     }
   </style>
 </head>
@@ -271,6 +278,7 @@
   <div class="wrap">
     <header class="hero">
       <div class="brand-lockup">
+        <img class="brand-logo" src="/Mine-epub.PNG" alt="Mine Epub" />
         <h1 class="brand-name">MineEpub</h1>
       </div>
       <p class="sub">Dán link truyện WordPress để tự động lấy văn án, gộp chương nhiều trang, mở khóa mật khẩu và xuất file EPUB.</p>
@@ -289,7 +297,13 @@
             </span>
             <input id="tocUrl" type="url" required placeholder="https://tenblog.wordpress.com/muc-luc-truyen/" />
           </div>
-          <button id="pasteBtn" type="button" class="btn-secondary"></button>
+          <button id="pasteBtn" type="button" class="btn-secondary" aria-label="Dán link" title="Dán link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="9" y="2" width="6" height="4" rx="1"/>
+              <path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"/>
+            </svg>
+            <span>Dán</span>
+          </button>
           <button id="startBtn" type="submit">Tải</button>
         </div>
         <div id="startErr" class="err-text hidden"></div>
@@ -333,10 +347,12 @@
       </div>
 
       <div id="downloadBox" class="download-box hidden">
-        <label for="fileNameInput">Tên file EPUB: </label>
+        <label for="fileNameInput">Tên file EPUB</label>
         <div class="row">
-          <input id="fileNameInput" type="text" placeholder="ten-truyen" spellcheck="false" />
-          <span class="file-suffix">.epub</span>
+          <div class="file-input-group">
+            <input id="fileNameInput" type="text" placeholder="Tên truyện - Tên tác giả" spellcheck="false" />
+            <span class="file-suffix">.epub</span>
+          </div>
           <button id="downloadBtn" type="button">Tải EPUB</button>
         </div>
       </div>
@@ -418,48 +434,46 @@
         tocUrl.focus();
       } catch {
         tocUrl.focus();
-        startErr.textContent = 'Không đọc được clipboard tự động, hãy bấm Ctrl/Cmd + V để dán link.';
+        startErr.textContent = 'Không đọc được clipboard tự động, hãy dán thủ công vào ô link.';
         startErr.classList.remove('hidden');
       }
     });
 
     function sanitizeBaseFileName(raw) {
       const cleaned = String(raw || '')
+        .normalize('NFC')
         .replace(/\.epub$/i, '')
-        .replace(/[\\/:*?"<>|]+/g, '-')
+        .replace(/[\\/:*?"<>|]+/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
       return cleaned || 'truyen';
     }
 
     coverImg.addEventListener('error', () => {
+      lastCoverUrl = '';
       coverImg.classList.add('hidden');
       coverFallback.classList.remove('hidden');
       coverImg.removeAttribute('src');
     });
 
-  function renderCover(data) {
-  const url = (
-    data.coverUrl || data.cover_url || data.coverImage || data.cover_image ||
-    data.cover || data.thumbnail || data.bookCover || data.image || ''
-  ).trim();
+    function renderCover(data) {
+      const url = String(data.coverUrl || '').trim();
+      if (!url) {
+        lastCoverUrl = '';
+        coverImg.classList.add('hidden');
+        coverFallback.classList.remove('hidden');
+        coverImg.removeAttribute('src');
+        return;
+      }
 
-  if (!url) {
-    lastCoverUrl = '';
-    coverImg.classList.add('hidden');
-    coverFallback.classList.remove('hidden');
-    coverImg.removeAttribute('src');
-    return;
-  }
-
-  if (url !== lastCoverUrl) {
-    lastCoverUrl = url;
-    coverImg.alt = 'Ảnh bìa ' + (data.bookTitle || 'truyện');
-    coverImg.src = url;
-    coverImg.classList.remove('hidden');
-    coverFallback.classList.add('hidden');
-  }
-}
+      if (url !== lastCoverUrl) {
+        lastCoverUrl = url;
+        coverImg.alt = 'Ảnh bìa ' + (data.bookTitle || 'truyện');
+        coverImg.src = url;
+        coverImg.classList.remove('hidden');
+        coverFallback.classList.add('hidden');
+      }
+    }
 
     function parseLogLine(raw) {
       const str = String(raw || '').trim();
@@ -539,7 +553,7 @@
 
       const metaParts = [];
       if (data.author) metaParts.push('Tác giả: ' + data.author);
-      if (data.totalChapters > 0) metaParts.push(data.completedChapters + ' / ' + data.totalChapters + ' chương');
+      if (data.totalChapters > 0) metaParts.push(data.totalChapters + ' chương');
       bookMeta.textContent = metaParts.join(' • ');
 
       const pct = data.totalChapters > 0
@@ -571,7 +585,10 @@
       }
 
       if (data.epubReady && data.status === 'done') {
-        const suggested = sanitizeBaseFileName(data.fileName || data.bookTitle || 'truyen');
+        const fallbackBase = data.author && data.author !== 'Không rõ'
+          ? (data.bookTitle || 'truyen') + ' - ' + data.author
+          : (data.bookTitle || 'truyen');
+        const suggested = sanitizeBaseFileName(data.fileName || fallbackBase);
         if (!fileNameInput.value.trim() || fileNameInput.value === lastSuggestedName) {
           fileNameInput.value = suggested;
         }
@@ -593,8 +610,9 @@
 
     downloadBtn.addEventListener('click', async () => {
       if (!currentJobId) return;
-      const finalName = sanitizeBaseFileName(fileNameInput.value) + '.epub';
-      fileNameInput.value = sanitizeBaseFileName(finalName);
+      const baseName = sanitizeBaseFileName(fileNameInput.value || lastSuggestedName);
+      const finalName = baseName + '.epub';
+      fileNameInput.value = baseName;
 
       downloadBtn.disabled = true;
       const prevText = downloadBtn.textContent;
@@ -640,6 +658,8 @@
       stopPolling();
       lastLogLen = -1;
       lastSuggestedName = '';
+      lastCoverUrl = '';
+      fileNameInput.value = '';
       try {
         const res = await fetch('/api/jobs', {
           method: 'POST',

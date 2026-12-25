@@ -306,14 +306,10 @@ function extractPaginationUrls($, currentUrl, baseUrl) {
     if (u.pathname.startsWith(`${basePath}/`) && u.search === baseObj.search) {
       const rest = u.pathname.slice(basePath.length + 1);
       if (/^\d{1,3}$/.test(rest)) pageNum = Number(rest);
-    } else if (u.pathname === baseObj.pathname && u.searchParams.has('page')) {
-      const p = u.searchParams.get('page');
-      if (/^\d{1,3}$/.test(p)) pageNum = Number(p);
     } else if (
       u.pathname === baseObj.pathname &&
-      baseObj.searchParams.has('p') &&
-      u.searchParams.get('p') === baseObj.searchParams.get('p') &&
-      u.searchParams.has('page')
+      u.searchParams.has('page') &&
+      (!baseObj.searchParams.has('p') || u.searchParams.get('p') === baseObj.searchParams.get('p'))
     ) {
       const p = u.searchParams.get('page');
       if (/^\d{1,3}$/.test(p)) pageNum = Number(p);
@@ -355,7 +351,7 @@ function stripPagination($, root) {
     .remove();
 }
 
-function isNonChapterUrl(norm, tocHost, tocNormSet) {
+function isNonChapterUrl(norm, tocNormSet) {
   if (!norm || tocNormSet.has(norm)) return true;
   if (/^https?:\/\/[^/]+\/(tag|category|author|feed|wp-login|wp-admin|xmlrpc|comments)\b/i.test(norm)) {
     return true;
@@ -392,7 +388,7 @@ function parseTocChapters($, tocUrl, tocHost, tocNormSet) {
     const text = a.text().replace(/\s+/g, ' ').trim();
     if (!text) return;
     const norm = normalizeUrl(href, tocUrl);
-    if (!norm || isNonChapterUrl(norm, tocHost, tocNormSet)) return;
+    if (!norm || isNonChapterUrl(norm, tocNormSet)) return;
     const sameHost = rootHost(new URL(norm).hostname) === tocHost;
     candidates.push({ url: norm, title: text, sameHost });
   });
@@ -617,47 +613,117 @@ function extractAuthor($, synopsisText) {
   return 'Không rõ';
 }
 
-function detectCoverUrl($, pageUrl) {
-  const og = $('meta[property="og:image"]').attr('content');
-  if (og && !/blank\.jpg|s0\.wp\.com|gravatar\.com/i.test(og)) {
-    try {
-      return new URL(og, pageUrl).href;
-    } catch {
-      return null;
+function isIgnoredImageUrl(urlStr) {
+  return /blank\.jpg|s0\.wp\.com\/i\/|gravatar\.com|emoji|smilies|w\.org\/images|pixel\.wp\.com|\.svg(\?|$)/i.test(
+    urlStr
+  );
+}
+
+function resolveCandidateUrl(raw, pageUrl) {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.startsWith('data:')) return null;
+  try {
+    const abs = new URL(trimmed, pageUrl).href;
+    if (!/^https?:\/\//i.test(abs) || isIgnoredImageUrl(abs)) return null;
+    return abs;
+  } catch {
+    return null;
+  }
+}
+
+function detectCoverCandidates($, pageUrl) {
+  const seen = new Set();
+  const candidates = [];
+  const add = (raw) => {
+    const abs = resolveCandidateUrl(raw, pageUrl);
+    if (abs && !seen.has(abs)) {
+      seen.add(abs);
+      candidates.push(abs);
     }
+  };
+
+  // 1. Meta tags (Open Graph, Twitter, schema)
+  [
+    'meta[property="og:image:secure_url"]',
+    'meta[property="og:image"]',
+    'meta[name="twitter:image"]',
+    'meta[name="twitter:image:src"]',
+    'meta[itemprop="image"]',
+  ].forEach((sel) => {
+    $(sel).each((_, el) => add($(el).attr('content')));
+  });
+  add($('link[rel="image_src"]').attr('href'));
+
+  // 2. Featured / post thumbnail images
+  const addImgEl = (img) => {
+    const el = $(img);
+    const w = Number(el.attr('width') || 0);
+    const h = Number(el.attr('height') || 0);
+    if ((w > 0 && w < 100) || (h > 0 && h < 100)) return;
+    add(el.attr('data-orig-file'));
+    add(el.attr('data-large-file'));
+    add(el.attr('data-lazy-src'));
+    add(el.attr('data-src'));
+    add(el.attr('src'));
+  };
+
+  $('.post-thumbnail img, .featured-image img, img.wp-post-image, figure.wp-block-post-featured-image img').each(
+    (_, img) => addImgEl(img)
+  );
+
+  // 3. Content images inside the TOC post (WordPress novel blogs often embed the cover inside the post)
+  const contentRoot = getContentRoot($);
+  contentRoot.find('img').each((_, img) => addImgEl(img));
+
+  return candidates;
+}
+
+function detectImageType(buf, contentType, urlStr) {
+  const ct = String(contentType || '').toLowerCase();
+  if (ct.includes('jpeg') || ct.includes('jpg')) return { ext: 'jpg', mediaType: 'image/jpeg' };
+  if (ct.includes('png')) return { ext: 'png', mediaType: 'image/png' };
+  if (ct.includes('webp')) return { ext: 'webp', mediaType: 'image/webp' };
+  if (ct.includes('gif')) return { ext: 'gif', mediaType: 'image/gif' };
+
+  if (buf.length >= 12) {
+    if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return { ext: 'jpg', mediaType: 'image/jpeg' };
+    if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
+      return { ext: 'png', mediaType: 'image/png' };
+    }
+    if (buf.slice(0, 4).toString('ascii') === 'RIFF' && buf.slice(8, 12).toString('ascii') === 'WEBP') {
+      return { ext: 'webp', mediaType: 'image/webp' };
+    }
+    if (buf.slice(0, 3).toString('ascii') === 'GIF') return { ext: 'gif', mediaType: 'image/gif' };
+  }
+
+  const m = String(urlStr || '').match(/\.(jpe?g|png|webp|gif)(?:[?#]|$)/i);
+  if (m) {
+    const ext = m[1].toLowerCase() === 'jpeg' ? 'jpg' : m[1].toLowerCase();
+    return { ext, mediaType: `image/${ext === 'jpg' ? 'jpeg' : ext}` };
   }
   return null;
 }
 
-async function fetchCoverImage(coverUrl, job) {
-  if (!coverUrl) return null;
-  try {
-    const { res } = await fetchPage(coverUrl, job, { accept: 'image/*,*/*;q=0.8' });
-    if (!res.ok) return null;
-    const ct = (res.headers.get('content-type') || '').toLowerCase();
-    let ext = null;
-    let mediaType = null;
-    if (ct.includes('jpeg') || ct.includes('jpg')) {
-      ext = 'jpg';
-      mediaType = 'image/jpeg';
-    } else if (ct.includes('png')) {
-      ext = 'png';
-      mediaType = 'image/png';
-    } else if (ct.includes('webp')) {
-      ext = 'webp';
-      mediaType = 'image/webp';
-    } else if (ct.includes('gif')) {
-      ext = 'gif';
-      mediaType = 'image/gif';
-    } else {
-      return null;
+async function fetchCoverImage(candidates, refererUrl, job) {
+  const list = Array.isArray(candidates) ? candidates : [candidates].filter(Boolean);
+  for (const coverUrl of list) {
+    try {
+      const { res, url } = await fetchPage(coverUrl, job, {
+        accept: 'image/avif,image/webp,image/png,image/jpeg,image/*,*/*;q=0.8',
+        headers: refererUrl ? { Referer: refererUrl } : {},
+      });
+      if (!res.ok) continue;
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length < 2048 || buf.length > 8 * 1024 * 1024) continue;
+      const type = detectImageType(buf, res.headers.get('content-type'), url);
+      if (!type) continue;
+      return { data: buf, ext: type.ext, mediaType: type.mediaType, sourceUrl: url };
+    } catch {
+      continue;
     }
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length < 1024 || buf.length > 8 * 1024 * 1024) return null;
-    return { data: buf, ext, mediaType };
-  } catch {
-    return null;
   }
+  return null;
 }
 
 // CRC32 + minimal ZIP writer (zero extra dependencies, guarantees mimetype first & STORE)
@@ -904,13 +970,29 @@ ${synopsisHtml || '<p>Không có văn án.</p>'}`;
   return createZip(entries);
 }
 
-function safeFileName(title) {
-  const cleaned = String(title || 'truyen')
+function safeFileName(raw) {
+  const cleaned = String(raw || 'truyen')
+    .normalize('NFC')
+    .replace(/\.epub$/i, '')
     .replace(/[\\/:*?"<>|]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 100);
+    .slice(0, 180);
   return `${cleaned || 'truyen'}.epub`;
+}
+
+function buildDefaultFileName(title, author) {
+  const t = String(title || '').normalize('NFC').trim();
+  const a = String(author || '').normalize('NFC').trim();
+  const base = a && a !== 'Không rõ' ? `${t} - ${a}` : t || 'truyen';
+  return safeFileName(base);
+}
+
+function extractCleanChapterHtml($) {
+  const root = getContentRoot($).clone();
+  removeNoise($, root);
+  stripPagination($, root);
+  return toCleanXhtml(root, $);
 }
 
 async function runJob(job) {
@@ -941,7 +1023,10 @@ async function runJob(job) {
     }
 
     job.bookTitle = extractPageTitle(tocPage.$);
-    const coverUrl = detectCoverUrl(tocPage.$, tocNorm);
+    const coverCandidates = detectCoverCandidates(tocPage.$, tocNorm);
+    if (coverCandidates.length) {
+      job.coverUrl = coverCandidates[0];
+    }
 
     const chapterSeen = new Set();
     const chapterList = [];
@@ -961,11 +1046,22 @@ async function runJob(job) {
     const synopsisHtml = toCleanXhtml(synRoot, tocPage.$);
     job.synopsisText = synRoot.text().replace(/\n{3,}/g, '\n\n').trim().slice(0, 1500);
     job.author = extractAuthor(tocPage.$, job.synopsisText);
+    job.fileName = buildDefaultFileName(job.bookTitle, job.author);
     job.totalChapters = chapterList.length;
 
     addLog(job, `Truyện: "${job.bookTitle}" (${job.totalChapters} chương).`);
 
-    const coverPromise = fetchCoverImage(coverUrl, job);
+    const coverPromise = fetchCoverImage(coverCandidates, tocNorm, job).then((cover) => {
+      if (cover) {
+        job.cover = cover;
+        job.coverUrl = `/api/jobs/${job.id}/cover`;
+        addLog(job, 'Đã lấy được ảnh bìa truyện.');
+      } else if (coverCandidates.length) {
+        job.coverUrl = '';
+        addLog(job, 'Không tải được ảnh bìa hợp lệ.');
+      }
+      return cover;
+    });
     const builtChapters = [];
 
     job.status = 'running';
@@ -973,7 +1069,7 @@ async function runJob(job) {
       if (job.canceled) throw new CanceledError();
       const ch = chapterList[i];
       job.currentChapter = { index: i + 1, title: ch.title, url: ch.url, page: 1 };
-      job.message = `Đang tải chương ${i + 1}/${chapterList.length}: ${ch.title}`;
+      job.message = `Đang tải chương ${i + 1}`;
 
       const first = await fetchWithPassword(ch.url, job, ch.title);
       const baseChapterUrl = normalizeUrl(first.url, first.url);
@@ -982,11 +1078,7 @@ async function runJob(job) {
 
       const visitedPages = new Set([baseChapterUrl]);
       const pending = extractPaginationUrls(first.$, first.url, baseChapterUrl);
-
-      const firstRoot = getContentRoot(first.$).clone();
-      removeNoise(first.$, firstRoot);
-      stripPagination(first.$, firstRoot);
-      const htmlParts = [toCleanXhtml(firstRoot, first.$)];
+      const htmlParts = [extractCleanChapterHtml(first.$)];
 
       let pageIdx = 1;
       while (pending.length > 0) {
@@ -998,7 +1090,7 @@ async function runJob(job) {
         pageIdx++;
 
         job.currentChapter.page = pageIdx;
-        job.message = `Đang tải chương ${i + 1}/${chapterList.length} (trang ${pageIdx}): ${finalTitle}`;
+        job.message = `Đang tải chương ${i + 1} (trang ${pageIdx})`;
 
         await sleep(200);
         const sub = await fetchWithPassword(next.url, job, `${finalTitle} (trang ${pageIdx})`);
@@ -1007,10 +1099,7 @@ async function runJob(job) {
             pending.push(more);
           }
         }
-        const subRoot = getContentRoot(sub.$).clone();
-        removeNoise(sub.$, subRoot);
-        stripPagination(sub.$, subRoot);
-        const subHtml = toCleanXhtml(subRoot, sub.$);
+        const subHtml = extractCleanChapterHtml(sub.$);
         if (subHtml) htmlParts.push(subHtml);
       }
 
@@ -1039,9 +1128,9 @@ async function runJob(job) {
       chapters: builtChapters,
       cover,
     });
-    job.fileName = safeFileName(job.bookTitle);
+    job.fileName = buildDefaultFileName(job.bookTitle, job.author);
     job.status = 'done';
-    job.message = `Hoàn tất! Đã xuất ${builtChapters.length} chương thành file EPUB 3.`;
+    job.message = `Hoàn tất xuất ${builtChapters.length} chương!`;
     job.currentChapter = null;
     addLog(job, `Hoàn tất đóng gói: ${job.fileName}`);
   } catch (err) {
@@ -1074,6 +1163,8 @@ app.post('/api/jobs', (req, res) => {
     message: 'Đang khởi tạo...',
     bookTitle: '',
     author: '',
+    coverUrl: '',
+    cover: null,
     synopsisText: '',
     totalChapters: 0,
     completedChapters: 0,
@@ -1102,6 +1193,7 @@ app.get('/api/jobs/:id', (req, res) => {
     message: job.message,
     bookTitle: job.bookTitle,
     author: job.author,
+    coverUrl: job.coverUrl,
     synopsisText: job.synopsisText,
     totalChapters: job.totalChapters,
     completedChapters: job.completedChapters,
@@ -1119,6 +1211,16 @@ app.get('/api/jobs/:id', (req, res) => {
     epubReady: Boolean(job.epubBuffer),
     error: job.error,
   });
+});
+
+app.get('/api/jobs/:id/cover', (req, res) => {
+  const job = jobs.get(req.params.id);
+  if (!job || !job.cover) {
+    return res.status(404).send('Chưa có ảnh bìa.');
+  }
+  res.setHeader('Content-Type', job.cover.mediaType);
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.send(job.cover.data);
 });
 
 app.post('/api/jobs/:id/password', async (req, res) => {
@@ -1194,7 +1296,9 @@ app.get('/api/jobs/:id/download', (req, res) => {
   if (!job || !job.epubBuffer) {
     return res.status(404).send('Chưa có file EPUB để tải.');
   }
-  const encoded = encodeURIComponent(job.fileName);
+  const requested = typeof req.query.filename === 'string' && req.query.filename.trim();
+  const downloadName = requested ? safeFileName(requested) : job.fileName;
+  const encoded = encodeURIComponent(downloadName);
   res.setHeader('Content-Type', 'application/epub+zip');
   res.setHeader('Content-Disposition', `attachment; filename="book.epub"; filename*=UTF-8''${encoded}`);
   res.send(job.epubBuffer);
