@@ -1,0 +1,17 @@
+{
+  "name": "wp-epub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Web app local lấy truyện từ mục lục WordPress và xuất EPUB 3",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "express": "^4.21.0"
+  }
+}
