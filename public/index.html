@@ -438,7 +438,7 @@
         <img class="brand-logo" src="/Mine-epub.PNG" alt="Mine Epub" />
         <h1 class="brand-name">MineEpub</h1>
       </div>
-      <p class="sub">Dán link truyện WordPress để tự động lấy văn án, gộp chương nhiều trang, mở khóa mật khẩu và xuất file EPUB.</p>
+      <p class="sub">Cứu vãn Epub đến từ Wordpress</p>
     </header>
 
     <div class="card">
@@ -525,7 +525,7 @@
       </div>
 
       <div id="downloadBox" class="download-box hidden">
-        <label>Tên file EPUB</label>
+        <label>Tên file Epub</label>
         <div id="fileNameView" class="file-view-row">
           <span class="file-name-text"><span id="fileNameText"></span><span class="file-name-ext">.epub</span></span>
           <button id="editFileBtn" type="button" class="icon-btn" aria-label="Sửa tên file" title="Sửa tên file">
@@ -558,7 +558,7 @@
             <polyline points="7 10 12 15 17 10"/>
             <line x1="12" y1="15" x2="12" y2="3"/>
           </svg>
-          <span id="downloadBtnLabel">Tải EPUB</span>
+          <span id="downloadBtnLabel">Tải Epub</span>
         </button>
         <p id="autoCoverNote" class="cover-note hidden">Ảnh bìa được tự tạo từ tên truyện — đổi tên sẽ cập nhật bìa.</p>
       </div>
@@ -568,7 +568,7 @@
       </div>
 
       <details id="synWrap" class="panel hidden">
-        <summary>Xem văn án truyện</summary>
+        <summary>Xem văn án</summary>
         <div id="synopsisBox" class="synopsis"></div>
       </details>
 
@@ -587,7 +587,7 @@
       fetching_toc: 'Đang lấy mục lục',
       running: 'Đang tải chương',
       need_password: 'Cần mật khẩu',
-      building: 'Đang đóng gói EPUB',
+      building: 'Đang đóng gói Epub',
       done: 'Hoàn tất',
       error: 'Lỗi',
       canceled: 'Đã hủy',
@@ -710,7 +710,7 @@
         tocUrl.focus();
       } catch {
         tocUrl.focus();
-        startErr.textContent = 'Không đọc được clipboard tự động, hãy dán thủ công vào ô link.';
+        startErr.textContent = 'Không dán được clipboard tự động, hãy tự thân vận động. :)';
         startErr.classList.remove('hidden');
       }
     });
