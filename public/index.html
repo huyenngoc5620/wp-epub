@@ -232,6 +232,13 @@
 
     /* Book header + cover */
     .book-header { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 14px; }
+    .cover-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
     .cover-frame {
       position: relative; flex-shrink: 0; width: 84px; aspect-ratio: 2 / 3;
       border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border);
@@ -242,6 +249,18 @@
       width: 100%; height: 100%; display: grid; place-items: center;
       color: var(--muted); background: linear-gradient(160deg, #f3efe7 0%, #e7e1d6 100%);
     }
+    .cover-swap-btn {
+      padding: 3px 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      border-radius: 999px;
+      background: #f0ece4;
+      color: var(--text);
+      border: 1px solid var(--border);
+      box-shadow: none;
+      gap: 4px;
+    }
+    .cover-swap-btn:hover { background: #e6e0d5; transform: none; }
     .book-info { flex: 1; min-width: 0; }
     .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
     .book-title { font-size: 1.15rem; font-weight: 700; line-height: 1.35; }
@@ -535,13 +554,22 @@
 
     <div id="statusCard" class="card hidden">
       <div class="book-header">
-        <div id="coverFrame" class="cover-frame">
-          <img id="coverImg" class="hidden" alt="Ảnh bìa truyện" referrerpolicy="no-referrer" />
-          <div id="coverFallback" class="cover-fallback" aria-hidden="true">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
-            </svg>
+        <div class="cover-col">
+          <div id="coverFrame" class="cover-frame">
+            <img id="coverImg" class="hidden" alt="Ảnh bìa truyện" referrerpolicy="no-referrer" />
+            <div id="coverFallback" class="cover-fallback" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+              </svg>
+            </div>
           </div>
+          <button id="swapCoverBtn" type="button" class="cover-swap-btn hidden" title="Đổi mẫu bìa khác">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+              <path d="M21 3v5h-5"/>
+            </svg>
+            Đổi bìa
+          </button>
         </div>
         <div class="book-info">
           <div class="head">
@@ -617,7 +645,7 @@
           </svg>
           <span id="downloadBtnLabel">Tải Epub</span>
         </button>
-        <p id="autoCoverNote" class="cover-note hidden">Ảnh bìa được tự tạo từ tên truyện — đổi tên sẽ cập nhật bìa.</p>
+        <p id="autoCoverNote" class="cover-note hidden">Ảnh bìa được tự tạo từ tên truyện — đổi tên hoặc bấm "Đổi bìa" để cập nhật.</p>
       </div>
 
       <div class="actions">
@@ -665,6 +693,57 @@
       canceled: 'Đã hủy',
     };
 
+    const COVER_TEMPLATES = [
+      {
+        id: 'dark-floral',
+        src: '/covers/cover-dark-floral.png',
+        title: {
+          topRatio: 0.16,
+          bottomRatio: 0.37,
+          maxWidthRatio: 0.72,
+          fontFamily: 'Georgia, "Times New Roman", serif',
+          color: '#fffdf8',
+          uppercase: true,
+          maxLines: 4,
+          baseSize: 40,
+          minSize: 22,
+          shadow: '0 2px 10px rgba(0,0,0,0.65)',
+        },
+        author: {
+          yRatio: 0.79,
+          maxWidthRatio: 0.66,
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          color: '#f2ead4',
+          uppercase: true,
+          size: 21,
+        },
+      },
+      {
+        id: 'mine-mint',
+        src: '/covers/cover-mine-mint.png',
+        title: {
+          topRatio: 0.27,
+          bottomRatio: 0.71,
+          maxWidthRatio: 0.76,
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          color: '#094533',
+          uppercase: false,
+          maxLines: 5,
+          baseSize: 54,
+          minSize: 26,
+          shadow: 'none',
+        },
+        author: {
+          yRatio: 0.91,
+          maxWidthRatio: 0.82,
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          color: '#ffffff',
+          uppercase: false,
+          size: 28,
+        },
+      },
+    ];
+
     const bootOverlay = document.getElementById('bootOverlay');
     const bootSpinner = document.getElementById('bootSpinner');
     const bootTimer = document.getElementById('bootTimer');
@@ -681,6 +760,7 @@
     const statusCard = document.getElementById('statusCard');
     const coverImg = document.getElementById('coverImg');
     const coverFallback = document.getElementById('coverFallback');
+    const swapCoverBtn = document.getElementById('swapCoverBtn');
     const bookTitle = document.getElementById('bookTitle');
     const statusBadge = document.getElementById('statusBadge');
     const bookMeta = document.getElementById('bookMeta');
@@ -730,6 +810,8 @@
     let lastJobData = null;
     let generatedCoverDataUrl = '';
     let generatedCoverKey = '';
+    let chosenTemplateIdx = -1;
+    const templateImageCache = new Map();
 
     // Server wake-up check with live elapsed timer
     let bootStartTs = Date.now();
@@ -823,7 +905,7 @@
           updateClearUrlBtn();
         })
         .catch(() => {
-          startErr.textContent = 'iPhone chặn dán tự động. Hãy tự thân vận động. :)';
+          startErr.textContent = 'iPhone chặn dán tự động. Hãy chạm giữ vào ô link rồi chọn Dán.';
           startErr.classList.remove('hidden');
           tocUrl.focus();
           tocUrl.select();
@@ -852,84 +934,133 @@
       el.style.height = Math.max(46, el.scrollHeight) + 'px';
     }
 
+    function loadCoverTemplate(src) {
+      if (templateImageCache.has(src)) return templateImageCache.get(src);
+      const promise = new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Không tải được mẫu bìa: ' + src));
+        img.src = src;
+      });
+      templateImageCache.set(src, promise);
+      return promise;
+    }
+
+    function getActiveTemplate(seedKey) {
+      if (chosenTemplateIdx >= 0 && chosenTemplateIdx < COVER_TEMPLATES.length) {
+        return COVER_TEMPLATES[chosenTemplateIdx];
+      }
+      let hash = 0;
+      const s = String(seedKey || Date.now());
+      for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
+      chosenTemplateIdx = hash % COVER_TEMPLATES.length;
+      return COVER_TEMPLATES[chosenTemplateIdx];
+    }
+
     function wrapCanvasLines(ctx, text, maxWidth, maxLines) {
       const words = String(text || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+      if (!words.length) return ['Không rõ tiêu đề'];
       const lines = [];
       let cur = '';
-      for (const w of words) {
+      for (let i = 0; i < words.length; i++) {
+        const w = words[i];
         const next = cur ? cur + ' ' + w : w;
         if (ctx.measureText(next).width > maxWidth && cur) {
           lines.push(cur);
           cur = w;
-          if (lines.length === maxLines - 1) break;
+          if (lines.length === maxLines - 1) {
+            const rest = words.slice(i + 1).join(' ');
+            if (rest) {
+              let tail = cur + ' ' + rest;
+              while (tail.length > 3 && ctx.measureText(tail + '…').width > maxWidth) {
+                tail = tail.slice(0, -1).trim();
+              }
+              lines.push(ctx.measureText(tail).width > maxWidth ? tail + '…' : tail);
+              return lines;
+            }
+          }
         } else {
           cur = next;
         }
       }
-      const used = lines.join(' ').split(' ').filter(Boolean).length;
-      let rest = words.slice(used).join(' ');
-      if (rest) {
-        while (rest.length > 3 && ctx.measureText(rest + '…').width > maxWidth && lines.length === maxLines - 1) {
-          rest = rest.slice(0, -1).trim();
-        }
-        lines.push(ctx.measureText(rest).width > maxWidth ? rest + '…' : rest);
-      }
-      return lines.length ? lines : ['Không rõ tiêu đề'];
+      if (cur) lines.push(cur);
+      return lines.slice(0, maxLines);
     }
 
-    function generateCoverPng(title, author) {
-      const t = String(title || 'Không rõ tiêu đề').normalize('NFC').trim();
-      const a = author && author !== 'Không rõ' ? String(author).normalize('NFC').trim() : '';
-      const key = t + '|' + a;
+    async function generateCoverPng(title, author) {
+      const rawTitle = String(title || 'Không rõ tiêu đề').normalize('NFC').trim();
+      const rawAuthor = author && author !== 'Không rõ' ? String(author).normalize('NFC').trim() : '';
+      const seed = (lastJobData && (lastJobData.jobId || lastJobData.tocUrl)) || rawTitle;
+      const tpl = getActiveTemplate(seed);
+      const key = tpl.id + '|' + rawTitle + '|' + rawAuthor;
       if (key === generatedCoverKey && generatedCoverDataUrl) return generatedCoverDataUrl;
 
       const canvas = document.createElement('canvas');
-      canvas.width = 600;
-      canvas.height = 900;
+      canvas.width = 512;
+      canvas.height = 800;
       const ctx = canvas.getContext('2d');
 
-      const grad = ctx.createLinearGradient(0, 0, 600, 900);
-      grad.addColorStop(0, '#1e4a3b');
-      grad.addColorStop(1, '#102b22');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 600, 900);
+      try {
+        const bg = await loadCoverTemplate(tpl.src);
+        ctx.drawImage(bg, 0, 0, canvas.width, canvas.height);
+      } catch {
+        ctx.fillStyle = tpl.id === 'dark-floral' ? '#171717' : '#eef7f3';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
 
-      ctx.strokeStyle = 'rgba(201, 179, 126, 0.58)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(34, 34, 532, 832);
-      ctx.strokeStyle = 'rgba(201, 179, 126, 0.28)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(46, 46, 508, 808);
+      // Vẽ tên truyện
+      const tCfg = tpl.title;
+      const titleText = tCfg.uppercase ? rawTitle.toLocaleUpperCase('vi-VN') : rawTitle;
+      const boxTop = canvas.height * tCfg.topRatio;
+      const boxBottom = canvas.height * tCfg.bottomRatio;
+      const boxHeight = boxBottom - boxTop;
+      const maxWidth = canvas.width * tCfg.maxWidthRatio;
 
-      ctx.strokeStyle = 'rgba(201, 179, 126, 0.72)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(230, 150);
-      ctx.lineTo(370, 150);
-      ctx.stroke();
+      let fontSize = tCfg.baseSize;
+      let lines = [];
+      for (; fontSize >= tCfg.minSize; fontSize -= 2) {
+        ctx.font = '700 ' + fontSize + 'px ' + tCfg.fontFamily;
+        lines = wrapCanvasLines(ctx, titleText, maxWidth, tCfg.maxLines);
+        const lineHeight = Math.round(fontSize * 1.24);
+        const fitsWidth = lines.every((l) => ctx.measureText(l).width <= maxWidth);
+        if (fitsWidth && lines.length * lineHeight <= boxHeight) break;
+      }
 
-      const fontSize = t.length > 44 ? 38 : t.length > 26 ? 44 : 52;
-      ctx.font = '700 ' + fontSize + 'px Georgia, "Times New Roman", serif';
-      ctx.fillStyle = '#fffdf8';
+      ctx.save();
+      ctx.font = '700 ' + fontSize + 'px ' + tCfg.fontFamily;
+      ctx.fillStyle = tCfg.color;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const lines = wrapCanvasLines(ctx, t, 460, 6);
-      const lineHeight = Math.round(fontSize * 1.32);
-      const startY = Math.round(415 - ((lines.length - 1) * lineHeight) / 2);
-      lines.forEach((line, i) => ctx.fillText(line, 300, startY + i * lineHeight));
+      if (tCfg.shadow !== 'none') {
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 2;
+      }
+      const lineHeight = Math.round(fontSize * 1.24);
+      const centerY = boxTop + boxHeight / 2;
+      const startY = centerY - ((lines.length - 1) * lineHeight) / 2;
+      lines.forEach((line, idx) => ctx.fillText(line, canvas.width / 2, startY + idx * lineHeight));
+      ctx.restore();
 
-      ctx.strokeStyle = 'rgba(201, 179, 126, 0.6)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(250, 715);
-      ctx.lineTo(350, 715);
-      ctx.stroke();
-
-      if (a) {
-        ctx.font = '500 26px system-ui, -apple-system, sans-serif';
-        ctx.fillStyle = '#d8e5de';
-        const authorLine = a.length > 36 ? a.slice(0, 35).trim() + '…' : a;
-        ctx.fillText(authorLine, 300, 775);
+      // Vẽ tên tác giả
+      if (rawAuthor) {
+        const aCfg = tpl.author;
+        const authorText = aCfg.uppercase ? rawAuthor.toLocaleUpperCase('vi-VN') : rawAuthor;
+        const aMaxW = canvas.width * aCfg.maxWidthRatio;
+        let aSize = aCfg.size;
+        ctx.font = '600 ' + aSize + 'px ' + aCfg.fontFamily;
+        while (aSize > 16 && ctx.measureText(authorText).width > aMaxW) {
+          aSize -= 1;
+          ctx.font = '600 ' + aSize + 'px ' + aCfg.fontFamily;
+        }
+        ctx.save();
+        ctx.font = '600 ' + aSize + 'px ' + aCfg.fontFamily;
+        ctx.fillStyle = aCfg.color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(authorText, canvas.width / 2, canvas.height * aCfg.yRatio);
+        ctx.restore();
       }
 
       generatedCoverKey = key;
@@ -950,16 +1081,23 @@
       };
     }
 
-    function showGeneratedCover() {
+    async function showGeneratedCover() {
       const meta = getCoverMeta();
-      const dataUrl = generateCoverPng(meta.title, meta.author);
+      const dataUrl = await generateCoverPng(meta.title, meta.author);
       lastCoverUrl = '__generated__';
       coverImg.alt = 'Ảnh bìa ' + meta.title;
       coverImg.src = dataUrl;
       coverImg.classList.remove('hidden');
       coverFallback.classList.add('hidden');
       autoCoverNote.classList.remove('hidden');
+      swapCoverBtn.classList.remove('hidden');
     }
+
+    swapCoverBtn.addEventListener('click', async () => {
+      chosenTemplateIdx = (chosenTemplateIdx + 1) % COVER_TEMPLATES.length;
+      generatedCoverKey = '';
+      await showGeneratedCover();
+    });
 
     coverImg.addEventListener('error', () => {
       lastCoverUrl = '';
@@ -968,6 +1106,7 @@
       } else {
         coverImg.classList.add('hidden');
         coverFallback.classList.remove('hidden');
+        swapCoverBtn.classList.add('hidden');
         coverImg.removeAttribute('src');
       }
     });
@@ -975,6 +1114,7 @@
     function renderCover(data) {
       if (data.hasRealCover && data.coverUrl) {
         autoCoverNote.classList.add('hidden');
+        swapCoverBtn.classList.add('hidden');
         if (data.coverUrl !== lastCoverUrl) {
           lastCoverUrl = data.coverUrl;
           coverImg.alt = 'Ảnh bìa ' + (data.bookTitle || 'truyện');
@@ -992,6 +1132,7 @@
 
       const url = String(data.coverUrl || '').trim();
       autoCoverNote.classList.add('hidden');
+      swapCoverBtn.classList.add('hidden');
       if (!url) {
         lastCoverUrl = '';
         coverImg.classList.add('hidden');
@@ -1234,11 +1375,13 @@
       lastJobData = null;
       generatedCoverDataUrl = '';
       generatedCoverKey = '';
+      chosenTemplateIdx = -1;
       currentJobUrl = url;
       setFileEditMode(false);
       logsBox.classList.add('hidden');
       toggleLogBtn.setAttribute('aria-expanded', 'false');
       autoCoverNote.classList.add('hidden');
+      swapCoverBtn.classList.add('hidden');
       try {
         const res = await fetch('/api/jobs', {
           method: 'POST',
@@ -1273,7 +1416,7 @@
       };
 
       if (lastJobData && !lastJobData.hasRealCover) {
-        payload.coverDataUrl = generateCoverPng(meta.title, meta.author);
+        payload.coverDataUrl = await generateCoverPng(meta.title, meta.author);
       }
 
       downloadBtn.disabled = true;
