@@ -213,6 +213,7 @@
     .btn-danger { background: var(--err-bg); color: var(--err); border: 1px solid var(--err-border); box-shadow: none; }
     .btn-danger:hover { background: #fee2e2; }
     .btn-full { width: 100%; }
+    .btn-icon { width: 46px; padding: 0; flex-shrink: 0; }
 
     .icon-btn {
       width: 36px;
@@ -245,18 +246,18 @@
     .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
     .book-title { font-size: 1.15rem; font-weight: 700; line-height: 1.35; }
     .badge {
-      flex-shrink: 0; padding: 4px 11px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+      flex-shrink: 1; min-width: 0; padding: 4px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
       background: #ece7de; color: var(--text); display: inline-flex; align-items: center; gap: 6px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
     .badge.running, .badge.fetching_toc, .badge.building { background: #e0f2fe; color: #0369a1; }
     .badge.need_password { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
     .badge.done { background: var(--ok-bg); color: var(--ok); }
     .badge.error { background: var(--err-bg); color: var(--err); }
     .meta { font-size: 0.89rem; color: var(--muted); }
 
-    .progress-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 6px; gap: 10px; }
-    .msg { color: var(--text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .progress-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 8px; gap: 10px; }
     .pct-label { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); flex-shrink: 0; }
     .bar { height: 10px; background: #ece7de; border-radius: 999px; overflow: hidden; }
     .bar > div {
@@ -377,7 +378,7 @@
       border: 1px solid var(--err-border); padding: 8px 12px; border-radius: var(--radius-sm);
     }
 
-    .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
     .actions:empty { display: none; }
 
     details.panel {
@@ -448,7 +449,7 @@
       .form-actions button { flex: 1; }
       .book-header { gap: 12px; }
       .cover-frame { width: 70px; }
-      .head { flex-direction: column; gap: 6px; }
+      .btn-icon { width: 44px; height: 44px; }
     }
   </style>
 </head>
@@ -507,25 +508,25 @@
           </div>
           <div class="form-actions">
             <button id="pasteBtn" type="button" class="btn-secondary btn-icon" aria-label="Dán link" title="Dán link">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
-              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-            </svg>
-          </button>
-          <button id="startBtn" type="submit" class="btn-icon" aria-label="Tải" title="Tải">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text-sparkles preview-icon" aria-hidden="true">
-              <path d="M10 9H8"/>
-              <path d="M12.536 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8"/>
-              <path d="M13.5 17H8"/>
-              <path d="M15 8a1 1 0 0 1-1-1V2a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8z"/>
-              <path d="M16 13H8"/>
-              <path d="M18 22v-4"/>
-              <path d="M20 20h-4"/>
-              <path d="M20 8v1.127"/>
-              <path d="M21 13v2"/>
-              <path d="M22 14h-2"/>
-            </svg>
-          </button>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+              </svg>
+            </button>
+            <button id="startBtn" type="submit" class="btn-icon" aria-label="Tải" title="Tải">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text-sparkles preview-icon" aria-hidden="true">
+                <path d="M10 9H8"/>
+                <path d="M12.536 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8"/>
+                <path d="M13.5 17H8"/>
+                <path d="M15 8a1 1 0 0 1-1-1V2a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8z"/>
+                <path d="M16 13H8"/>
+                <path d="M18 22v-4"/>
+                <path d="M20 20h-4"/>
+                <path d="M20 8v1.127"/>
+                <path d="M21 13v2"/>
+                <path d="M22 14h-2"/>
+              </svg>
+            </button>
           </div>
         </div>
         <div id="startErr" class="err-text hidden"></div>
@@ -545,14 +546,13 @@
         <div class="book-info">
           <div class="head">
             <strong id="bookTitle" class="book-title">Đang xử lý...</strong>
-            <span id="statusBadge" class="badge">Khởi tạo</span>
           </div>
           <div id="bookMeta" class="meta"></div>
         </div>
       </div>
 
       <div class="progress-top">
-        <span id="statusMsg" class="msg">Đang chuẩn bị...</span>
+        <span id="statusBadge" class="badge">Khởi tạo</span>
         <span id="progressPct" class="pct-label">0%</span>
       </div>
       <div class="bar"><div id="progressFill"></div></div>
@@ -621,7 +621,18 @@
       </div>
 
       <div class="actions">
-        <button id="cancelBtn" type="button" class="btn-danger hidden">Hủy</button>
+        <button id="retryBtn" type="button" class="btn-secondary btn-icon hidden" aria-label="Tải lại" title="Tải lại">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+            <path d="M21 3v5h-5"/>
+          </svg>
+        </button>
+        <button id="cancelBtn" type="button" class="btn-danger btn-icon hidden" aria-label="Hủy" title="Hủy">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/>
+            <path d="m6 6 12 12"/>
+          </svg>
+        </button>
       </div>
 
       <details id="synWrap" class="panel hidden">
@@ -675,7 +686,6 @@
     const bookMeta = document.getElementById('bookMeta');
     const progressFill = document.getElementById('progressFill');
     const progressPct = document.getElementById('progressPct');
-    const statusMsg = document.getElementById('statusMsg');
     const pwBox = document.getElementById('pwBox');
     const pwInfo = document.getElementById('pwInfo');
     const pwErr = document.getElementById('pwErr');
@@ -698,6 +708,7 @@
     const downloadBtn = document.getElementById('downloadBtn');
     const downloadBtnLabel = document.getElementById('downloadBtnLabel');
     const autoCoverNote = document.getElementById('autoCoverNote');
+    const retryBtn = document.getElementById('retryBtn');
     const cancelBtn = document.getElementById('cancelBtn');
     const synWrap = document.getElementById('synWrap');
     const synopsisBox = document.getElementById('synopsisBox');
@@ -706,6 +717,7 @@
     const toggleLogBtn = document.getElementById('toggleLogBtn');
 
     let currentJobId = null;
+    let currentJobUrl = '';
     let pollTimer = null;
     let lastPwKey = '';
     let lastCoverUrl = '';
@@ -789,7 +801,6 @@
     });
 
     pasteBtn.addEventListener('click', () => {
-      // Call clipboard.readText() synchronously first to preserve iOS Safari user activation
       const canRead = navigator.clipboard && typeof navigator.clipboard.readText === 'function';
       if (!canRead) {
         tocUrl.focus();
@@ -812,7 +823,7 @@
           updateClearUrlBtn();
         })
         .catch(() => {
-          startErr.textContent = 'iPhone chặn dán tự động. Hãy chạm giữ vào ô link rồi chọn Dán.';
+          startErr.textContent = 'iPhone chặn dán tự động. Hãy tự thân vận động. :)';
           startErr.classList.remove('hidden');
           tocUrl.focus();
           tocUrl.select();
@@ -883,7 +894,6 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 600, 900);
 
-      // Decorative double gold frame
       ctx.strokeStyle = 'rgba(201, 179, 126, 0.58)';
       ctx.lineWidth = 2;
       ctx.strokeRect(34, 34, 532, 832);
@@ -891,7 +901,6 @@
       ctx.lineWidth = 1;
       ctx.strokeRect(46, 46, 508, 808);
 
-      // Top ornament
       ctx.strokeStyle = 'rgba(201, 179, 126, 0.72)';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -899,7 +908,6 @@
       ctx.lineTo(370, 150);
       ctx.stroke();
 
-      // Title
       const fontSize = t.length > 44 ? 38 : t.length > 26 ? 44 : 52;
       ctx.font = '700 ' + fontSize + 'px Georgia, "Times New Roman", serif';
       ctx.fillStyle = '#fffdf8';
@@ -910,7 +918,6 @@
       const startY = Math.round(415 - ((lines.length - 1) * lineHeight) / 2);
       lines.forEach((line, i) => ctx.fillText(line, 300, startY + i * lineHeight));
 
-      // Bottom ornament + Author
       ctx.strokeStyle = 'rgba(201, 179, 126, 0.6)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -999,6 +1006,15 @@
         coverImg.classList.remove('hidden');
         coverFallback.classList.add('hidden');
       }
+    }
+
+    function formatStatusBadgeText(data) {
+      if (data.status === 'done') return 'Hoàn tất';
+      if (data.status === 'need_password') return 'Cần mật khẩu';
+      if (data.status === 'canceled') return 'Đã hủy';
+      const msg = String(data.message || '').trim();
+      if (msg) return msg;
+      return STATUS_LABELS[data.status] || data.status || 'Đang xử lý';
     }
 
     function syncAutoFileName() {
@@ -1143,20 +1159,20 @@
         ? { title: customTitle, author: customAuthor }
         : { title: data.bookTitle, author: data.author };
       bookTitle.textContent = displayMeta.title || 'Đang lấy thông tin truyện...';
-      statusBadge.textContent = STATUS_LABELS[data.status] || data.status;
-      statusBadge.className = 'badge ' + data.status;
 
       const metaParts = [];
       if (displayMeta.author) metaParts.push('Tác giả: ' + displayMeta.author);
       if (data.totalChapters > 0) metaParts.push(data.totalChapters + ' chương');
       bookMeta.textContent = metaParts.join(' • ');
 
+      statusBadge.textContent = formatStatusBadgeText(data);
+      statusBadge.className = 'badge ' + data.status;
+
       const pct = data.totalChapters > 0
         ? Math.round((data.completedChapters / data.totalChapters) * 100)
         : (data.status === 'done' ? 100 : 0);
       progressFill.style.width = pct + '%';
       progressPct.textContent = pct + '%';
-      statusMsg.textContent = data.message || '';
 
       synWrap.classList.toggle('hidden', !data.synopsisText);
       if (data.synopsisText) synopsisBox.textContent = data.synopsisText;
@@ -1193,13 +1209,52 @@
       }
 
       const active = ['fetching_toc', 'running', 'need_password', 'building'].includes(data.status);
-      cancelBtn.classList.toggle('hidden', !active);
+      const isError = data.status === 'error';
+      cancelBtn.classList.toggle('hidden', !(active || isError));
+      retryBtn.classList.toggle('hidden', !isError);
       startBtn.disabled = active;
 
       renderLogs(data.logs);
 
       if (active) schedulePoll();
       else stopPolling();
+    }
+
+    async function startJob(url) {
+      startErr.classList.add('hidden');
+      startBtn.disabled = true;
+      stopPolling();
+      lastLogLen = -1;
+      currentFileBase = '';
+      customTitle = '';
+      customAuthor = '';
+      customMetaEdited = false;
+      fileNameDiverged = false;
+      lastCoverUrl = '';
+      lastJobData = null;
+      generatedCoverDataUrl = '';
+      generatedCoverKey = '';
+      currentJobUrl = url;
+      setFileEditMode(false);
+      logsBox.classList.add('hidden');
+      toggleLogBtn.setAttribute('aria-expanded', 'false');
+      autoCoverNote.classList.add('hidden');
+      try {
+        const res = await fetch('/api/jobs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Không thể tạo tác vụ');
+        currentJobId = data.jobId;
+        pwInput.value = '';
+        pollJob();
+      } catch (err) {
+        startErr.textContent = err.message;
+        startErr.classList.remove('hidden');
+        startBtn.disabled = false;
+      }
     }
 
     downloadBtn.addEventListener('click', async () => {
@@ -1211,7 +1266,6 @@
         currentFileBase || (lastJobData && lastJobData.fileName) || composeBaseFileName(meta.title, meta.author)
       );
       const finalName = baseName + '.epub';
-      // Always send title & author so EPUB metadata matches user edits even with a real cover
       const payload = {
         filename: finalName,
         title: meta.title,
@@ -1241,7 +1295,8 @@
         a.remove();
         setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
       } catch (err) {
-        statusMsg.textContent = err.message;
+        statusBadge.textContent = err.message;
+        statusBadge.className = 'badge error';
       } finally {
         downloadBtn.disabled = false;
         downloadBtnLabel.textContent = 'Tải Epub';
@@ -1256,46 +1311,20 @@
         if (!res.ok) throw new Error(data.error || 'Lỗi đọc trạng thái');
         renderJob(data);
       } catch (err) {
-        statusMsg.textContent = 'Lỗi kết nối: ' + err.message;
+        statusBadge.textContent = 'Lỗi kết nối: ' + err.message;
+        statusBadge.className = 'badge error';
         schedulePoll();
       }
     }
 
-    startForm.addEventListener('submit', async (e) => {
+    startForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      startErr.classList.add('hidden');
-      startBtn.disabled = true;
-      stopPolling();
-      lastLogLen = -1;
-      currentFileBase = '';
-      customTitle = '';
-      customAuthor = '';
-      customMetaEdited = false;
-      fileNameDiverged = false;
-      lastCoverUrl = '';
-      lastJobData = null;
-      generatedCoverDataUrl = '';
-      generatedCoverKey = '';
-      setFileEditMode(false);
-      logsBox.classList.add('hidden');
-      toggleLogBtn.setAttribute('aria-expanded', 'false');
-      autoCoverNote.classList.add('hidden');
-      try {
-        const res = await fetch('/api/jobs', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: tocUrl.value.trim() }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Không thể tạo tác vụ');
-        currentJobId = data.jobId;
-        pwInput.value = '';
-        pollJob();
-      } catch (err) {
-        startErr.textContent = err.message;
-        startErr.classList.remove('hidden');
-        startBtn.disabled = false;
-      }
+      startJob(tocUrl.value.trim());
+    });
+
+    retryBtn.addEventListener('click', () => {
+      const url = currentJobUrl || tocUrl.value.trim();
+      if (url) startJob(url);
     });
 
     pwForm.addEventListener('submit', async (e) => {
