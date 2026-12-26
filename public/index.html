@@ -700,6 +700,7 @@
         title: {
           topRatio: 0.16,
           bottomRatio: 0.37,
+          centerXRatio: 0.50,
           maxWidthRatio: 0.72,
           fontFamily: 'Georgia, "Times New Roman", serif',
           color: '#fffdf8',
@@ -711,6 +712,7 @@
         },
         author: {
           yRatio: 0.79,
+          centerXRatio: 0.50,
           maxWidthRatio: 0.66,
           fontFamily: 'system-ui, -apple-system, sans-serif',
           color: '#f2ead4',
@@ -719,27 +721,113 @@
         },
       },
       {
-        id: 'mine-mint',
-        src: '/covers/cover-mine-mint.png',
+        id: 'burgundy-lace',
+        src: '/covers/burgundy-lace.png',
         title: {
-          topRatio: 0.27,
-          bottomRatio: 0.71,
-          maxWidthRatio: 0.76,
-          fontFamily: 'system-ui, -apple-system, sans-serif',
-          color: '#094533',
+          topRatio: 0.16,
+          bottomRatio: 0.36,
+          centerXRatio: 0.64,
+          maxWidthRatio: 0.56,
+          fontFamily: 'Georgia, "Times New Roman", serif',
+          italic: true,
+          color: '#fff7ee',
           uppercase: false,
-          maxLines: 5,
-          baseSize: 54,
-          minSize: 26,
+          maxLines: 3,
+          baseSize: 38,
+          minSize: 20,
+          shadow: '0 2px 8px rgba(0,0,0,0.45)',
+        },
+        author: {
+          yRatio: 0.76,
+          centerXRatio: 0.50,
+          maxWidthRatio: 0.70,
+          fontFamily: 'Georgia, "Times New Roman", serif',
+          italic: true,
+          color: '#f7ece1',
+          uppercase: false,
+          size: 24,
+        },
+      },
+      {
+        id: 'blue-bow',
+        src: '/covers/blue-bow.png',
+        title: {
+          topRatio: 0.30,
+          bottomRatio: 0.52,
+          centerXRatio: 0.56,
+          maxWidthRatio: 0.64,
+          fontFamily: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif',
+          color: '#ffffff',
+          uppercase: false,
+          maxLines: 3,
+          baseSize: 42,
+          minSize: 22,
+          strokeColor: '#6d849e',
+          strokeWidth: 5,
+          shadow: '0 3px 8px rgba(34, 52, 74, 0.35)',
+        },
+        author: {
+          yRatio: 0.66,
+          centerXRatio: 0.64,
+          maxWidthRatio: 0.54,
+          fontFamily: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif',
+          color: '#ffffff',
+          uppercase: false,
+          size: 21,
+          strokeColor: '#6d849e',
+          strokeWidth: 4,
+        },
+      },
+      {
+        id: 'vintage-butterfly',
+        src: '/covers/vintage-butterfly.png',
+        title: {
+          topRatio: 0.37,
+          bottomRatio: 0.55,
+          centerXRatio: 0.50,
+          maxWidthRatio: 0.76,
+          fontFamily: 'Georgia, "Times New Roman", serif',
+          color: '#2b2420',
+          uppercase: true,
+          maxLines: 3,
+          baseSize: 38,
+          minSize: 20,
+          shadow: 'none',
+        },
+        author: {
+          yRatio: 0.79,
+          centerXRatio: 0.50,
+          maxWidthRatio: 0.68,
+          fontFamily: 'Georgia, "Times New Roman", serif',
+          color: '#3a302b',
+          uppercase: true,
+          size: 20,
+        },
+      },
+      {
+        id: 'green-books',
+        src: '/covers/grass-books.png',
+        title: {
+          topRatio: 0.06,
+          bottomRatio: 0.22,
+          centerXRatio: 0.50,
+          maxWidthRatio: 0.82,
+          fontFamily: '"Comic Sans MS", "Chalkboard SE", system-ui, sans-serif',
+          color: '#161616',
+          uppercase: false,
+          maxLines: 2,
+          baseSize: 40,
+          minSize: 22,
           shadow: 'none',
         },
         author: {
           yRatio: 0.91,
-          maxWidthRatio: 0.82,
-          fontFamily: 'system-ui, -apple-system, sans-serif',
-          color: '#ffffff',
+          centerXRatio: 0.50,
+          maxWidthRatio: 0.78,
+          fontFamily: '"Comic Sans MS", "Chalkboard SE", system-ui, sans-serif',
+          color: '#161616',
           uppercase: false,
-          size: 28,
+          size: 24,
         },
       },
     ];
@@ -843,7 +931,15 @@
           const t = setTimeout(() => ctrl.abort(), 5000);
           const res = await fetch('/api/health', { cache: 'no-store', signal: ctrl.signal });
           clearTimeout(t);
+          if (window.location.protocol === 'file:') {
+            finishBoot();
+            return;
+          }
           if (res.ok) {
+            finishBoot();
+            return;
+          }
+          if (res.status === 404 && attempt === 0) {
             finishBoot();
             return;
           }
@@ -1016,11 +1112,12 @@
       const boxBottom = canvas.height * tCfg.bottomRatio;
       const boxHeight = boxBottom - boxTop;
       const maxWidth = canvas.width * tCfg.maxWidthRatio;
+      const titleStylePrefix = (tCfg.italic ? 'italic ' : '') + '700 ';
 
       let fontSize = tCfg.baseSize;
       let lines = [];
       for (; fontSize >= tCfg.minSize; fontSize -= 2) {
-        ctx.font = '700 ' + fontSize + 'px ' + tCfg.fontFamily;
+        ctx.font = titleStylePrefix + fontSize + 'px ' + tCfg.fontFamily;
         lines = wrapCanvasLines(ctx, titleText, maxWidth, tCfg.maxLines);
         const lineHeight = Math.round(fontSize * 1.24);
         const fitsWidth = lines.every((l) => ctx.measureText(l).width <= maxWidth);
@@ -1028,19 +1125,29 @@
       }
 
       ctx.save();
-      ctx.font = '700 ' + fontSize + 'px ' + tCfg.fontFamily;
+      ctx.font = titleStylePrefix + fontSize + 'px ' + tCfg.fontFamily;
       ctx.fillStyle = tCfg.color;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      if (tCfg.shadow !== 'none') {
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
-        ctx.shadowBlur = 10;
+      if (tCfg.shadow && tCfg.shadow !== 'none') {
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+        ctx.shadowBlur = 8;
         ctx.shadowOffsetY = 2;
       }
       const lineHeight = Math.round(fontSize * 1.24);
+      const centerX = canvas.width * (tCfg.centerXRatio ?? 0.5);
       const centerY = boxTop + boxHeight / 2;
       const startY = centerY - ((lines.length - 1) * lineHeight) / 2;
-      lines.forEach((line, idx) => ctx.fillText(line, canvas.width / 2, startY + idx * lineHeight));
+      lines.forEach((line, idx) => {
+        const y = startY + idx * lineHeight;
+        if (tCfg.strokeColor && tCfg.strokeWidth) {
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = tCfg.strokeColor;
+          ctx.lineWidth = tCfg.strokeWidth;
+          ctx.strokeText(line, centerX, y);
+        }
+        ctx.fillText(line, centerX, y);
+      });
       ctx.restore();
 
       // Vẽ tên tác giả
@@ -1048,18 +1155,27 @@
         const aCfg = tpl.author;
         const authorText = aCfg.uppercase ? rawAuthor.toLocaleUpperCase('vi-VN') : rawAuthor;
         const aMaxW = canvas.width * aCfg.maxWidthRatio;
+        const authorStylePrefix = (aCfg.italic ? 'italic ' : '') + '600 ';
         let aSize = aCfg.size;
-        ctx.font = '600 ' + aSize + 'px ' + aCfg.fontFamily;
+        ctx.font = authorStylePrefix + aSize + 'px ' + aCfg.fontFamily;
         while (aSize > 16 && ctx.measureText(authorText).width > aMaxW) {
           aSize -= 1;
-          ctx.font = '600 ' + aSize + 'px ' + aCfg.fontFamily;
+          ctx.font = authorStylePrefix + aSize + 'px ' + aCfg.fontFamily;
         }
         ctx.save();
-        ctx.font = '600 ' + aSize + 'px ' + aCfg.fontFamily;
+        ctx.font = authorStylePrefix + aSize + 'px ' + aCfg.fontFamily;
         ctx.fillStyle = aCfg.color;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(authorText, canvas.width / 2, canvas.height * aCfg.yRatio);
+        const ax = canvas.width * (aCfg.centerXRatio ?? 0.5);
+        const ay = canvas.height * aCfg.yRatio;
+        if (aCfg.strokeColor && aCfg.strokeWidth) {
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = aCfg.strokeColor;
+          ctx.lineWidth = aCfg.strokeWidth;
+          ctx.strokeText(authorText, ax, ay);
+        }
+        ctx.fillText(authorText, ax, ay);
         ctx.restore();
       }
 
