@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mine Epub</title>
+  <link
+    id="faviconLink"
+    rel="icon"
+    type="image/png"
+    href="/mine-epub.PNG"
+  />
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --bg-dot: #e2dcd0;
+      --card: #ffffff;
+      --card-subtle: #faf8f4;
+      --text: #1c1a17;
+      --muted: #6e675e;
+      --border: #e5dfd5;
+      --border-strong: #d4cbbd;
+      --accent: #265947;
+      --accent-hover: #1d4738;
+      --accent-soft: #e6f2ed;
+      --warn-bg: #fff8eb;
+      --warn-border: #f0c36d;
+      --warn-text: #7a4f06;
+      --err: #c0261d;
+      --err-bg: #fef2f2;
+      --err-border: #fecaca;
+      --ok: #0f764a;
+      --ok-bg: #e7f8ef;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 9px;
+      --shadow-card: 0 4px 20px -4px rgba(28, 26, 23, 0.06), 0 1px 3px rgba(28, 26, 23, 0.04);
+      --shadow-btn: 0 2px 6px rgba(38, 89, 71, 0.22);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 40px 16px 64px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--bg-dot) 1px, transparent 1px);
+      background-size: 22px 22px;
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap { max-width: 740px; margin: 0 auto; }
+
+    .hero { text-align: center; margin-bottom: 24px; }
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .brand-logo {
+      height: 38px;
+      width: auto;
+      padding: 4px 12px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      object-fit: contain;
+      box-shadow: 0 4px 12px -4px rgba(28, 26, 23, 0.08);
+    }
+    .brand-name {
+      margin: 0;
+      font-size: 1.7rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #0b7a53;
+    }
+    .sub { margin: 0 auto; max-width: 540px; color: var(--muted); font-size: 0.94rem; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 24px; margin-bottom: 18px;
+      box-shadow: var(--shadow-card); animation: fadeUp 0.28s ease-out;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 0.88rem; }
+    .row { display: flex; gap: 10px; align-items: stretch; }
+    .input-wrap { position: relative; flex: 1; display: flex; }
+    .input-icon {
+      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      color: var(--muted); pointer-events: none; display: flex;
+    }
+    input[type="url"], input[type="password"], input[type="text"] {
+      width: 100%; flex: 1; padding: 12px 14px;
+      border: 1.5px solid var(--border); border-radius: var(--radius-md);
+      font-size: 0.95rem; background: var(--card-subtle); color: var(--text); outline: none;
+      transition: border-color 0.18s, background 0.18s, box-shadow 0.18s;
+    }
+    .input-wrap input { padding-left: 38px; }
+    input:hover { border-color: var(--border-strong); }
+    input:focus { background: #fff; border-color: var(--accent); box-shadow: 0 0 0 3.5px var(--accent-soft); }
+
+    button, .btn-link {
+      padding: 12px 18px; border: none; border-radius: var(--radius-md);
+      font-size: 0.94rem; font-weight: 600; cursor: pointer;
+      background: var(--accent); color: #fff; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      white-space: nowrap; box-shadow: var(--shadow-btn);
+      transition: background 0.15s, transform 0.1s, opacity 0.15s;
+    }
+    button:hover, .btn-link:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
+    .btn-secondary { background: #f0ece4; color: var(--text); box-shadow: none; border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #e6e0d5; }
+    .btn-danger { background: var(--err-bg); color: var(--err); border: 1px solid var(--err-border); box-shadow: none; }
+    .btn-danger:hover { background: #fee2e2; }
+    .btn-icon { width: 46px; padding: 0; flex-shrink: 0; }
+
+    /* Book header + cover */
+    .book-header { display: flex; gap: 18px; align-items: flex-start; margin-bottom: 14px; }
+    .cover-frame {
+      position: relative; flex-shrink: 0; width: 84px; aspect-ratio: 2 / 3;
+      border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border);
+      background: var(--card-subtle); box-shadow: 0 6px 14px -4px rgba(28, 26, 23, 0.16);
+    }
+    .cover-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cover-fallback {
+      width: 100%; height: 100%; display: grid; place-items: center;
+      color: var(--muted); background: linear-gradient(160deg, #f3efe7 0%, #e7e1d6 100%);
+    }
+    .book-info { flex: 1; min-width: 0; }
+
+    .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
+    .book-title { font-size: 1.18rem; font-weight: 700; line-height: 1.35; }
+    .badge {
+      flex-shrink: 1; min-width: 0; padding: 4px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+      background: #ece7de; color: var(--text); display: inline-flex; align-items: center; gap: 6px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .badge.running, .badge.fetching_toc, .badge.building { background: #e0f2fe; color: #0369a1; }
+    .badge.need_password { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
+    .badge.done { background: var(--ok-bg); color: var(--ok); }
+    .badge.error { background: var(--err-bg); color: var(--err); }
+    .meta { font-size: 0.9rem; color: var(--muted); }
+
+    .progress-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 8px; gap: 10px; }
+    .pct-label { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); flex-shrink: 0; }
+    .bar { height: 10px; background: #ece7de; border-radius: 999px; overflow: hidden; }
+    .bar > div {
+      height: 100%; width: 0%; border-radius: 999px;
+      background: linear-gradient(90deg, #265947, #357a61);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Editable filename + download */
+    .download-box {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: var(--card-subtle);
+      border: 1px solid var(--border);
+    }
+    .download-box label {
+      margin-bottom: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .file-suffix {
+      display: inline-flex;
+      align-items: center;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border);
+      background: #f3efe7;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      font-weight: 600;
+      user-select: none;
+    }
+
+    .pw-box {
+      background: var(--warn-bg); border: 1.5px solid var(--warn-border);
+      border-radius: var(--radius-md); padding: 16px; margin: 16px 0 6px; color: var(--warn-text);
+    }
+    .pw-box p { margin: 0 0 10px; font-size: 0.89rem; }
+    .pw-box a { color: inherit; font-weight: 600; word-break: break-all; }
+    .pw-err {
+      color: var(--err); font-weight: 600; background: var(--err-bg);
+      border: 1px solid var(--err-border); padding: 8px 12px; border-radius: var(--radius-sm);
+    }
+
+    .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 14px; }
+    .actions:empty { display: none; }
+
+    details.panel {
+      margin-top: 16px; border: 1px solid var(--border);
+      border-radius: var(--radius-md); background: var(--card-subtle); overflow: hidden;
+    }
+    details.panel summary {
+      cursor: pointer; padding: 11px 14px; font-weight: 600; font-size: 0.88rem;
+      list-style: none; display: flex; justify-content: space-between; align-items: center;
+    }
+    details.panel summary::-webkit-details-marker { display: none; }
+    details.panel summary::after { content: "▾"; color: var(--muted); }
+    .synopsis {
+      padding: 12px 14px 14px; border-top: 1px solid var(--border);
+      white-space: pre-wrap; font-size: 0.9rem; color: #3a3630; max-height: 210px; overflow: auto;
+    }
+
+    .log-panel {
+      margin-top: 16px; border: 1px solid var(--border);
+      border-radius: var(--radius-md); background: var(--card-subtle); overflow: hidden;
+    }
+    .log-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 14px; background: #f3efe7; border-bottom: 1px solid var(--border);
+      font-size: 0.83rem; font-weight: 600; color: var(--muted);
+    }
+    .log-chip-btn {
+      padding: 3px 9px; font-size: 0.75rem; border-radius: 6px;
+      background: #fff; color: var(--text); border: 1px solid var(--border);
+      box-shadow: none; font-weight: 600;
+    }
+    .log-chip-btn:hover { background: #ebe5da; transform: none; }
+
+    .log-feed { max-height: 230px; overflow: auto; padding: 6px 0; font-size: 0.84rem; background: #fff; }
+    .log-item {
+      display: grid; grid-template-columns: auto 10px 1fr; gap: 10px; align-items: start;
+      padding: 6px 14px; border-bottom: 1px dashed #f1ece3;
+    }
+    .log-item:last-child { border-bottom: none; }
+    .log-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .log-dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 6px; background: #9ca3af; }
+    .log-item.ok .log-dot { background: var(--ok); }
+    .log-item.warn .log-dot { background: #d97706; }
+    .log-item.err .log-dot { background: var(--err); }
+    .log-item.err .log-text { color: var(--err); font-weight: 600; }
+    .log-item.warn .log-text { color: var(--warn-text); }
+    .log-text { word-break: break-word; color: var(--text); }
+    .log-empty { padding: 18px; text-align: center; color: var(--muted); font-size: 0.84rem; }
+
+    .err-text {
+      color: var(--err); background: var(--err-bg); border: 1px solid var(--err-border);
+      padding: 8px 12px; border-radius: var(--radius-sm); font-size: 0.88rem; margin-top: 10px;
+    }
+    .hidden { display: none !important; }
+
+    @media (max-width: 560px) {
+      .card { padding: 18px; }
+      .row { flex-direction: column; }
+      .book-header { gap: 12px; }
+      .cover-frame { width: 68px; }
+      .file-suffix { justify-content: center; padding: 8px 12px; }
+      .btn-icon { width: 44px; height: 44px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="brand-lockup">
+        <h1 class="brand-name">MineEpub</h1>
+      </div>
+      <p class="sub">Dán link truyện WordPress để tự động lấy văn án, gộp chương nhiều trang, mở khóa mật khẩu và xuất file EPUB.</p>
+    </header>
+
+    <div class="card">
+      <form id="startForm">
+        <label for="tocUrl">Link truyện</label>
+        <div class="row">
+          <div class="input-wrap">
+            <span class="input-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+            </span>
+            <input id="tocUrl" type="url" required placeholder="https://tenblog.wordpress.com/muc-luc-truyen/" />
+          </div>
+          <button id="pasteBtn" type="button" class="btn-secondary btn-icon" aria-label="Dán link" title="Dán link">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+            </svg>
+          </button>
+          <button id="startBtn" type="submit" class="btn-icon" aria-label="Tải" title="Tải">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text-sparkles preview-icon" aria-hidden="true">
+              <path d="M10 9H8"/>
+              <path d="M12.536 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8"/>
+              <path d="M13.5 17H8"/>
+              <path d="M15 8a1 1 0 0 1-1-1V2a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8z"/>
+              <path d="M16 13H8"/>
+              <path d="M18 22v-4"/>
+              <path d="M20 20h-4"/>
+              <path d="M20 8v1.127"/>
+              <path d="M21 13v2"/>
+              <path d="M22 14h-2"/>
+            </svg>
+          </button>
+        </div>
+        <div id="startErr" class="err-text hidden"></div>
+      </form>
+    </div>
+
+    <div id="statusCard" class="card hidden">
+      <div class="book-header">
+        <div id="coverFrame" class="cover-frame">
+          <img id="coverImg" class="hidden" alt="Ảnh bìa truyện" referrerpolicy="no-referrer" />
+          <div id="coverFallback" class="cover-fallback" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+            </svg>
+          </div>
+        </div>
+        <div class="book-info">
+          <div class="head">
+            <strong id="bookTitle" class="book-title">Đang xử lý...</strong>
+          </div>
+          <div id="bookMeta" class="meta"></div>
+        </div>
+      </div>
+
+      <div class="progress-top">
+        <span id="statusBadge" class="badge">Khởi tạo</span>
+        <span id="progressPct" class="pct-label">0%</span>
+      </div>
+      <div class="bar"><div id="progressFill"></div></div>
+
+      <div id="pwBox" class="pw-box hidden">
+        <p><strong>Trang đang bị khóa bằng mật khẩu WordPress</strong></p>
+        <p id="pwInfo"></p>
+        <p id="pwErr" class="pw-err hidden"></p>
+        <form id="pwForm" class="row">
+          <input id="pwInput" type="password" placeholder="Nhập mật khẩu chương..." autocomplete="off" required />
+          <button id="togglePwBtn" type="button" class="btn-secondary">Hiện</button>
+          <button id="pwSubmitBtn" type="submit">Gửi &amp; tải tiếp</button>
+        </form>
+      </div>
+
+      <div id="downloadBox" class="download-box hidden">
+        <label for="fileNameInput">Tên file EPUB:</label>
+        <div class="row">
+          <input id="fileNameInput" type="text" placeholder="ten-truyen" spellcheck="false" />
+          <span class="file-suffix">.epub</span>
+          <button id="downloadBtn" type="button">Tải EPUB</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="retryBtn" type="button" class="btn-secondary btn-icon hidden" aria-label="Tải lại" title="Tải lại">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+            <path d="M21 3v5h-5"/>
+          </svg>
+        </button>
+        <button id="cancelBtn" type="button" class="btn-danger btn-icon hidden" aria-label="Hủy" title="Hủy">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/>
+            <path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <details id="synWrap" class="panel hidden">
+        <summary>Xem văn án truyện</summary>
+        <div id="synopsisBox" class="synopsis"></div>
+      </details>
+
+      <div class="log-panel">
+        <div class="log-header">
+          <span>Nhật ký xử lý (<span id="logCount">0</span>)</span>
+          <button id="toggleLogBtn" type="button" class="log-chip-btn">Thu gọn</button>
+        </div>
+        <div id="logsBox" class="log-feed"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STATUS_LABELS = {
+      fetching_toc: 'Đang lấy mục lục',
+      running: 'Đang tải chương',
+      need_password: 'Cần mật khẩu',
+      building: 'Đang đóng gói EPUB',
+      done: 'Hoàn tất',
+      error: 'Lỗi',
+      canceled: 'Đã hủy',
+    };
+
+    const startForm = document.getElementById('startForm');
+    const tocUrl = document.getElementById('tocUrl');
+    const pasteBtn = document.getElementById('pasteBtn');
+    const startBtn = document.getElementById('startBtn');
+    const startErr = document.getElementById('startErr');
+    const statusCard = document.getElementById('statusCard');
+    const coverImg = document.getElementById('coverImg');
+    const coverFallback = document.getElementById('coverFallback');
+    const bookTitle = document.getElementById('bookTitle');
+    const statusBadge = document.getElementById('statusBadge');
+    const bookMeta = document.getElementById('bookMeta');
+    const progressFill = document.getElementById('progressFill');
+    const progressPct = document.getElementById('progressPct');
+    const pwBox = document.getElementById('pwBox');
+    const pwInfo = document.getElementById('pwInfo');
+    const pwErr = document.getElementById('pwErr');
+    const pwForm = document.getElementById('pwForm');
+    const pwInput = document.getElementById('pwInput');
+    const pwSubmitBtn = document.getElementById('pwSubmitBtn');
+    const togglePwBtn = document.getElementById('togglePwBtn');
+    const downloadBox = document.getElementById('downloadBox');
+    const fileNameInput = document.getElementById('fileNameInput');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const retryBtn = document.getElementById('retryBtn');
+    const cancelBtn = document.getElementById('cancelBtn');
+    const synWrap = document.getElementById('synWrap');
+    const synopsisBox = document.getElementById('synopsisBox');
+    const logsBox = document.getElementById('logsBox');
+    const logCount = document.getElementById('logCount');
+    const toggleLogBtn = document.getElementById('toggleLogBtn');
+
+    let currentJobId = null;
+    let currentJobUrl = '';
+    let pollTimer = null;
+    let lastPwKey = '';
+    let lastCoverUrl = '';
+    let lastLogLen = -1;
+    let lastSuggestedName = '';
+
+    pasteBtn.addEventListener('click', async () => {
+      startErr.classList.add('hidden');
+      try {
+        const text = (await navigator.clipboard.readText()).trim();
+        if (!text) throw new Error('Clipboard đang trống.');
+        tocUrl.value = text;
+        tocUrl.focus();
+      } catch {
+        tocUrl.focus();
+        startErr.textContent = 'Không đọc được clipboard tự động, hãy bấm Ctrl/Cmd + V để dán link.';
+        startErr.classList.remove('hidden');
+      }
+    });
+
+    function sanitizeBaseFileName(raw) {
+      const cleaned = String(raw || '')
+        .replace(/\.epub$/i, '')
+        .replace(/[\/:*?"<>|]+/g, '-')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return cleaned || 'truyen';
+    }
+
+    coverImg.addEventListener('error', () => {
+      coverImg.classList.add('hidden');
+      coverFallback.classList.remove('hidden');
+      coverImg.removeAttribute('src');
+    });
+
+    function renderCover(data) {
+      const url = (
+        data.coverUrl || data.cover_url || data.coverImage || data.cover_image ||
+        data.cover || data.thumbnail || data.bookCover || data.image || ''
+      ).trim();
+
+      if (!url) {
+        lastCoverUrl = '';
+        coverImg.classList.add('hidden');
+        coverFallback.classList.remove('hidden');
+        coverImg.removeAttribute('src');
+        return;
+      }
+
+      if (url !== lastCoverUrl) {
+        lastCoverUrl = url;
+        coverImg.alt = 'Ảnh bìa ' + (data.bookTitle || 'truyện');
+        coverImg.src = url;
+        coverImg.classList.remove('hidden');
+        coverFallback.classList.add('hidden');
+      }
+    }
+
+    function formatStatusBadgeText(data) {
+      if (data.status === 'done') return 'Hoàn tất';
+      if (data.status === 'error') return data.message || 'Lỗi';
+      if (data.status === 'canceled') return 'Đã hủy';
+      if (data.status === 'need_password') return 'Cần mật khẩu';
+      const msg = String(data.message || '').trim();
+      if (msg) return msg;
+      return STATUS_LABELS[data.status] || data.status || 'Đang xử lý';
+    }
+
+    function parseLogLine(raw) {
+      const str = String(raw || '').trim();
+      const match = str.match(/^\[(\d{1,2}:\d{2}(?::\d{2})?)\]\s*(.*)$/);
+      const time = match ? match[1] : '';
+      const text = match ? match[2] : str;
+      const lower = text.toLowerCase();
+
+      let level = 'info';
+      if (/lỗi|error|fail|sai mật khẩu|thất bại/.test(lower)) level = 'err';
+      else if (/cảnh báo|warn|khóa|password|retry|thử lại/.test(lower)) level = 'warn';
+      else if (/hoàn tất|done|thành công|xong|epub/.test(lower)) level = 'ok';
+      return { time, text, level };
+    }
+
+    function renderLogs(logs) {
+      const list = Array.isArray(logs) ? logs : [];
+      logCount.textContent = list.length;
+      if (list.length === lastLogLen) return;
+      lastLogLen = list.length;
+
+      const nearBottom = logsBox.scrollHeight - logsBox.scrollTop - logsBox.clientHeight < 48;
+      logsBox.innerHTML = '';
+
+      if (!list.length) {
+        const empty = document.createElement('div');
+        empty.className = 'log-empty';
+        empty.textContent = 'Chưa có nhật ký nào.';
+        logsBox.appendChild(empty);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const raw of list) {
+        const { time, text, level } = parseLogLine(raw);
+        const item = document.createElement('div');
+        item.className = 'log-item ' + level;
+
+        const tEl = document.createElement('span');
+        tEl.className = 'log-time';
+        tEl.textContent = time || '--:--';
+
+        const dot = document.createElement('span');
+        dot.className = 'log-dot';
+
+        const msgEl = document.createElement('span');
+        msgEl.className = 'log-text';
+        msgEl.textContent = text;
+
+        item.append(tEl, dot, msgEl);
+        frag.appendChild(item);
+      }
+      logsBox.appendChild(frag);
+      if (nearBottom || list.length <= 6) logsBox.scrollTop = logsBox.scrollHeight;
+    }
+
+    toggleLogBtn.addEventListener('click', () => {
+      const collapsed = logsBox.classList.toggle('hidden');
+      toggleLogBtn.textContent = collapsed ? 'Mở rộng' : 'Thu gọn';
+    });
+
+    function stopPolling() {
+      if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+    }
+    function schedulePoll() {
+      stopPolling();
+      pollTimer = setTimeout(pollJob, 1000);
+    }
+
+    function renderJob(data) {
+      statusCard.classList.remove('hidden');
+      renderCover(data);
+
+      bookTitle.textContent = data.bookTitle || 'Đang lấy thông tin truyện...';
+
+      const metaParts = [];
+      if (data.author) metaParts.push('Tác giả: ' + data.author);
+      if (data.totalChapters > 0) metaParts.push(data.completedChapters + ' / ' + data.totalChapters + ' chương');
+      bookMeta.textContent = metaParts.join(' • ');
+
+      statusBadge.textContent = formatStatusBadgeText(data);
+      statusBadge.className = 'badge ' + data.status;
+
+      const pct = data.totalChapters > 0
+        ? Math.round((data.completedChapters / data.totalChapters) * 100)
+        : (data.status === 'done' ? 100 : 0);
+      progressFill.style.width = pct + '%';
+      progressPct.textContent = pct + '%';
+
+      synWrap.classList.toggle('hidden', !data.synopsisText);
+      if (data.synopsisText) synopsisBox.textContent = data.synopsisText;
+
+      if (data.status === 'need_password' && data.passwordPrompt) {
+        const p = data.passwordPrompt;
+        const key = p.url + '|' + p.wrongCount;
+        pwBox.classList.remove('hidden');
+        pwInfo.innerHTML = '';
+        const strong = document.createElement('strong');
+        strong.textContent = p.chapterTitle + ' — ';
+        const link = document.createElement('a');
+        link.href = p.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.textContent = p.url;
+        pwInfo.append(strong, link);
+        pwErr.textContent = p.error || '';
+        pwErr.classList.toggle('hidden', !p.error);
+        if (key !== lastPwKey) { lastPwKey = key; pwInput.focus(); }
+      } else {
+        pwBox.classList.add('hidden');
+        lastPwKey = '';
+      }
+
+      if (data.epubReady && data.status === 'done') {
+        const suggested = sanitizeBaseFileName(data.fileName || data.bookTitle || 'truyen');
+        if (!fileNameInput.value.trim() || fileNameInput.value === lastSuggestedName) {
+          fileNameInput.value = suggested;
+        }
+        lastSuggestedName = suggested;
+        downloadBox.classList.remove('hidden');
+      } else {
+        downloadBox.classList.add('hidden');
+      }
+
+      const active = ['fetching_toc', 'running', 'need_password', 'building'].includes(data.status);
+      const isError = data.status === 'error';
+      cancelBtn.classList.toggle('hidden', !(active || isError));
+      retryBtn.classList.toggle('hidden', !isError);
+      startBtn.disabled = active;
+
+      renderLogs(data.logs);
+
+      if (active) schedulePoll();
+      else stopPolling();
+    }
+
+    async function startJob(url) {
+      startErr.classList.add('hidden');
+      startBtn.disabled = true;
+      stopPolling();
+      lastLogLen = -1;
+      lastSuggestedName = '';
+      currentJobUrl = url;
+      try {
+        const res = await fetch('/api/jobs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Không thể tạo tác vụ');
+        currentJobId = data.jobId;
+        pwInput.value = '';
+        pollJob();
+      } catch (err) {
+        startErr.textContent = err.message;
+        startErr.classList.remove('hidden');
+        startBtn.disabled = false;
+      }
+    }
+
+    downloadBtn.addEventListener('click', async () => {
+      if (!currentJobId) return;
+      const finalName = sanitizeBaseFileName(fileNameInput.value) + '.epub';
+      fileNameInput.value = sanitizeBaseFileName(finalName);
+
+      downloadBtn.disabled = true;
+      const prevText = downloadBtn.textContent;
+      downloadBtn.textContent = 'Đang tải...';
+      try {
+        const url = '/api/jobs/' + encodeURIComponent(currentJobId) + '/download?filename=' + encodeURIComponent(finalName);
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Không thể tải file EPUB');
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = finalName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+      } catch (err) {
+        statusBadge.textContent = err.message;
+        statusBadge.className = 'badge error';
+      } finally {
+        downloadBtn.disabled = false;
+        downloadBtn.textContent = prevText;
+      }
+    });
+
+    async function pollJob() {
+      if (!currentJobId) return;
+      try {
+        const res = await fetch('/api/jobs/' + encodeURIComponent(currentJobId));
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Lỗi đọc trạng thái');
+        renderJob(data);
+      } catch (err) {
+        statusBadge.textContent = 'Lỗi kết nối: ' + err.message;
+        statusBadge.className = 'badge error';
+        schedulePoll();
+      }
+    }
+
+    startForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      startJob(tocUrl.value.trim());
+    });
+
+    retryBtn.addEventListener('click', () => {
+      const url = currentJobUrl || tocUrl.value.trim();
+      if (url) startJob(url);
+    });
+
+    pwForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentJobId) return;
+      pwSubmitBtn.disabled = true;
+      pwErr.classList.add('hidden');
+      try {
+        const res = await fetch('/api/jobs/' + encodeURIComponent(currentJobId) + '/password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: pwInput.value }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gửi mật khẩu thất bại');
+        if (!data.accepted) {
+          pwErr.textContent = data.message || 'Mật khẩu sai, vui lòng nhập lại.';
+          pwErr.classList.remove('hidden');
+          pwInput.select();
+        } else {
+          pwInput.value = '';
+        }
+        pollJob();
+      } catch (err) {
+        pwErr.textContent = err.message;
+        pwErr.classList.remove('hidden');
+      } finally {
+        pwSubmitBtn.disabled = false;
+      }
+    });
+
+    togglePwBtn.addEventListener('click', () => {
+      const hidden = pwInput.type === 'password';
+      pwInput.type = hidden ? 'text' : 'password';
+      togglePwBtn.textContent = hidden ? 'Ẩn' : 'Hiện';
+    });
+
+    cancelBtn.addEventListener('click', async () => {
+      if (!currentJobId) return;
+      cancelBtn.disabled = true;
+      await fetch('/api/jobs/' + encodeURIComponent(currentJobId) + '/cancel', { method: 'POST' });
+      cancelBtn.disabled = false;
+      pollJob();
+    });
+  </script>
+</body>
+</html>
