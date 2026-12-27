@@ -278,7 +278,14 @@
     .badge.done { background: var(--ok-bg); color: var(--ok); }
     .badge.error { background: var(--err-bg); color: var(--err); }
     .meta { font-size: 0.89rem; color: var(--muted); }
-    .meta-size { font-size: 0.84rem; color: var(--accent); font-weight: 600; margin-top: 3px; }
+    .size-tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 700; font-variant-numeric: tabular-nums;
+      background: var(--card-subtle); color: var(--text);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
     .btn-spinner {
       width: 16px;
       height: 16px;
@@ -319,12 +326,7 @@
       border: 1px solid var(--err-border); box-shadow: none;
     }
     .cancel-top-btn:hover { background: #fee2e2; transform: none; }
-    .bar { height: 10px; background: #ece7de; border-radius: 999px; overflow: hidden; }
-    .bar > div {
-      height: 100%; width: 0%; border-radius: 999px;
-      background: linear-gradient(90deg, #265947, #357a61);
-      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    }
+
 
     /* Filename display / inline edit + download */
     .download-box {
@@ -614,7 +616,6 @@
             <strong id="bookTitle" class="book-title">Đang xử lý...</strong>
           </div>
           <div id="bookMeta" class="meta"></div>
-          <div id="bookSize" class="meta-size hidden"></div>
         </div>
       </div>
 
@@ -625,6 +626,7 @@
             <span id="pctSpinner" class="pct-spinner" aria-hidden="true"></span>
             <span id="progressPctText">0%</span>
           </span>
+          <span id="bookSize" class="size-tag hidden"></span>
         </div>
         <button id="cancelBtn" type="button" class="cancel-top-btn hidden" aria-label="Hủy tải về" title="Hủy tải về">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -633,7 +635,6 @@
           </svg>
         </button>
       </div>
-      <div class="bar"><div id="progressFill"></div></div>
 
       <div id="pwBox" class="pw-box hidden">
         <p><strong>Trang đang bị khóa bằng mật khẩu WordPress</strong></p>
@@ -659,7 +660,7 @@
       </div>
 
       <div id="downloadBox" class="download-box hidden">
-        <label>Thông tin Epub</label>
+        <label>Thông tin</label>
         <div id="fileNameView" class="file-view-row">
           <span class="file-name-text"><span id="fileNameText"></span><span class="file-name-ext">.epub</span></span>
           <button id="editFileBtn" type="button" class="icon-btn" aria-label="Sửa tên truyện, tác giả và tên file" title="Sửa">
@@ -1190,7 +1191,6 @@
     const bookTitle = document.getElementById('bookTitle');
     const statusBadge = document.getElementById('statusBadge');
     const bookMeta = document.getElementById('bookMeta');
-    const progressFill = document.getElementById('progressFill');
     const progressPct = document.getElementById('progressPct');
     const pctSpinner = document.getElementById('pctSpinner');
     const progressPctText = document.getElementById('progressPctText');
@@ -1819,7 +1819,6 @@
       const pct = data.totalChapters > 0
         ? Math.round((data.completedChapters / data.totalChapters) * 100)
         : (data.status === 'done' ? 100 : 0);
-      progressFill.style.width = pct + '%';
       progressPctText.textContent = pct + '%';
       const active = ['fetching_toc', 'running', 'need_password', 'building'].includes(data.status);
       pctSpinner.classList.toggle('hidden', !active);
@@ -1850,7 +1849,7 @@
       const sizeBytes = data.epubSize ?? data.fileSize ?? data.size ?? 0;
       const sizeStr = formatBytes(sizeBytes);
       if (sizeStr) {
-        bookSize.textContent = 'Dung lượng: ' + sizeStr;
+        bookSize.textContent = sizeStr;
         bookSize.classList.remove('hidden');
       } else {
         bookSize.textContent = '';
@@ -1965,7 +1964,7 @@
         const blob = await res.blob();
         const blobSizeStr = formatBytes(blob.size);
         if (blobSizeStr) {
-          bookSize.textContent = 'Dung lượng: ' + blobSizeStr;
+          bookSize.textContent = blobSizeStr;
           bookSize.classList.remove('hidden');
         }
         const blobUrl = URL.createObjectURL(blob);
