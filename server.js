@@ -1274,10 +1274,6 @@ async function runJob(job) {
       ? allChapters.filter((_, idx) => selectedSet.has(idx))
       : allChapters;
     
-    const chapterList = selectedSet
-      ? allChapters.filter((_, idx) => selectedSet.has(idx))
-      : allChapters;
-
     const baseTitle = (job.customMeta && job.customMeta.title) || bundle.bookTitle;
     const baseAuthor = (job.customMeta && job.customMeta.author) || bundle.author;
 
