@@ -311,13 +311,21 @@
     }
     .pct-tag.done { background: var(--ok-bg); color: var(--ok); border-color: rgba(15, 118, 74, 0.2); }
     .pct-tag.error { background: var(--err-bg); color: var(--err); border-color: var(--err-border); }
-    .pct-spinner {
-      width: 12px; height: 12px;
-      border: 2px solid currentColor;
-      border-right-color: transparent;
+    .pct-ring {
+      --pct: 0;
+      width: 15px; height: 15px;
       border-radius: 50%;
-      animation: spin 0.75s linear infinite;
+      background: conic-gradient(currentColor calc(var(--pct) * 1%), rgba(38, 89, 71, 0.2) 0);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px));
       flex-shrink: 0;
+      transition: background 0.3s ease;
+    }
+    .pct-tag.done .pct-ring {
+      background: conic-gradient(currentColor 100%, transparent 0);
+    }
+    .pct-tag.error .pct-ring {
+      background: conic-gradient(currentColor calc(var(--pct) * 1%), rgba(192, 38, 29, 0.2) 0);
     }
     .cancel-top-btn {
       width: 30px; height: 30px; padding: 0; flex-shrink: 0;
@@ -623,7 +631,7 @@
         <div class="progress-left">
           <span id="statusBadge" class="badge">Khởi tạo</span>
           <span id="progressPct" class="pct-tag">
-            <span id="pctSpinner" class="pct-spinner" aria-hidden="true"></span>
+            <span id="pctRing" class="pct-ring" aria-hidden="true"></span>
             <span id="progressPctText">0%</span>
           </span>
           <span id="bookSize" class="size-tag hidden"></span>
@@ -1192,7 +1200,7 @@
     const statusBadge = document.getElementById('statusBadge');
     const bookMeta = document.getElementById('bookMeta');
     const progressPct = document.getElementById('progressPct');
-    const pctSpinner = document.getElementById('pctSpinner');
+    const pctRing = document.getElementById('pctRing');
     const progressPctText = document.getElementById('progressPctText');
     const pwBox = document.getElementById('pwBox');
     const pwInfo = document.getElementById('pwInfo');
@@ -1821,7 +1829,7 @@
         : (data.status === 'done' ? 100 : 0);
       progressPctText.textContent = pct + '%';
       const active = ['fetching_toc', 'running', 'need_password', 'building'].includes(data.status);
-      pctSpinner.classList.toggle('hidden', !active);
+      pctRing.style.setProperty('--pct', String(pct));
       progressPct.classList.toggle('done', data.status === 'done');
       progressPct.classList.toggle('error', data.status === 'error' || data.status === 'canceled');
 
@@ -1846,10 +1854,14 @@
         lastPwKey = '';
       }
 
-      const sizeBytes = data.epubSize ?? data.fileSize ?? data.size ?? 0;
+      const sizeBytes = data.epubSize ?? data.fileSize ?? data.size ?? data.estimatedSize ?? data.contentLength ?? 0;
       const sizeStr = formatBytes(sizeBytes);
       if (sizeStr) {
         bookSize.textContent = sizeStr;
+        bookSize.classList.remove('hidden');
+      } else if (data.totalChapters > 0 && active) {
+        const estBytes = Math.round(data.totalChapters * 14 * 1024);
+        bookSize.textContent = '~' + formatBytes(estBytes);
         bookSize.classList.remove('hidden');
       } else {
         bookSize.textContent = '';
@@ -1880,8 +1892,9 @@
       }
 
       const isError = data.status === 'error';
-      cancelBtn.classList.toggle('hidden', !(active || isError));
-      retryBtn.classList.toggle('hidden', !isError);
+      const isCanceled = data.status === 'canceled';
+      cancelBtn.classList.toggle('hidden', !active);
+      retryBtn.classList.toggle('hidden', !(isError || isCanceled));
       startBtn.disabled = active;
 
       renderLogs(data.logs);
@@ -2048,9 +2061,14 @@
     cancelBtn.addEventListener('click', async () => {
       if (!currentJobId) return;
       cancelBtn.disabled = true;
-      await fetch('/api/jobs/' + encodeURIComponent(currentJobId) + '/cancel', { method: 'POST' });
-      cancelBtn.disabled = false;
-      pollJob();
+      try {
+        await fetch('/api/jobs/' + encodeURIComponent(currentJobId) + '/cancel', { method: 'POST' });
+      } finally {
+        cancelBtn.disabled = false;
+        cancelBtn.classList.add('hidden');
+        retryBtn.classList.remove('hidden');
+        pollJob();
+      }
     });
   </script>
 </body>
