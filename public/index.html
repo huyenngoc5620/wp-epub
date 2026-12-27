@@ -1351,9 +1351,9 @@
       const raw = data.chapters || data.toc || data.chapterList || data.items || [];
       if (!Array.isArray(raw) || !raw.length) return [];
       return raw.map((ch, idx) => {
-        if (typeof ch === 'string') return { index: idx, title: ch, isSide: isSideStoryTitle(ch) };
+        if (typeof ch === 'string') return { index: idx, title: ch, url: '', isSide: isSideStoryTitle(ch) };
         const title = ch.title || ch.name || ch.chapterTitle || ('Chương ' + (idx + 1));
-        return { index: idx, title, isSide: Boolean(ch.isSideStory || isSideStoryTitle(title)) };
+        return { index: idx, title, url: ch.url || ch.href || ch.chapterUrl || '', isSide: Boolean(ch.isSideStory || isSideStoryTitle(title)) };
       });
     }
 
@@ -1508,6 +1508,9 @@
         return {
           selectedChapterIndices: indices,
           selectedChapters: indices.map((i) => i + 1),
+          selectedChapterUrls: jobChapters.length
+            ? indices.map((i) => jobChapters[i].url).filter(Boolean)
+            : [],
           chapterRange: { start, end },
         };
       }
@@ -1518,6 +1521,7 @@
         return {
           selectedChapterIndices: indices,
           selectedChapters: indices.map((i) => i + 1),
+          selectedChapterUrls: indices.map((i) => jobChapters[i].url).filter(Boolean),
         };
       }
 
