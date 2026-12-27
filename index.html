@@ -2141,8 +2141,9 @@
         bookSize.classList.add('hidden');
       }
 
+      const isPreview = data.status === 'preview' || previewLoaded;
       const isReadyToDownload = Boolean(data.epubReady && data.status === 'done');
-      const canShowInfoForm = Boolean(data.bookTitle) || isReadyToDownload;
+      const canShowInfoForm = Boolean(data.bookTitle) || isReadyToDownload || isPreview;
       if (canShowInfoForm && data.status !== 'canceled') {
         if (!customMetaEdited) {
           currentFileBase = sanitizeBaseFileName(
@@ -2152,7 +2153,7 @@
         }
         downloadBox.classList.remove('hidden');
 
-        if (isReadyToDownload) {
+        if (isReadyToDownload || isPreview) {
           downloadBtnWrap.classList.remove('hidden');
           setDownloadBtnState('ready', 'Tải Epub');
         } else {
@@ -2177,9 +2178,9 @@
       else stopPolling();
     }
 
-    async function startJob(url) {
-      startErr.classList.add('hidden');
-      startBtn.disabled = true;
+    let previewLoaded = false;
+
+    function resetJobState(url) {
       stopPolling();
       lastLogLen = -1;
       currentFileBase = '';
@@ -2196,26 +2197,105 @@
       selectedChapterIndices = new Set();
       chapterListSignature = '';
       activePreset = 'all';
+      previewLoaded = false;
+      currentJobUrl = url;
+      setFileEditMode(false);
       chapterBox.classList.add('hidden');
       chapterRangeRow.classList.add('hidden');
       chapterListEl.classList.add('hidden');
       toggleRangeBtn.classList.remove('active');
       toggleChListBtn.classList.remove('active');
-      currentJobUrl = url;
-      setFileEditMode(false);
       downloadBox.classList.add('hidden');
       downloadBtnWrap.classList.add('hidden');
       bookSize.textContent = '';
       bookSize.classList.add('hidden');
-      setDownloadBtnState('loading', 'Đang xử lý...');
+      setDownloadBtnState('loading', 'Đang lấy thông tin...');
       logsBox.classList.add('hidden');
       toggleLogBtn.setAttribute('aria-expanded', 'false');
       swapCoverBtn.classList.add('hidden');
+    }
+
+    async function fetchStoryPreview(url) {
+      startErr.classList.add('hidden');
+      startBtn.disabled = true;
+      resetJobState(url);
+      statusCard.classList.remove('hidden');
+      bookTitle.textContent = 'Đang lấy thông tin truyện...';
+      bookMeta.textContent = '';
+      statusBadge.textContent = 'Đang lấy mục lục';
+      statusBadge.className = 'badge fetching_toc';
+      progressPctText.textContent = '0%';
+      pctRing.style.setProperty('--pct', '0');
+
       try {
+        let data = null;
+        // 1) Ưu tiên endpoint xem trước thông tin + mục lục (không tải chương)
+        try {
+          const res = await fetch('/api/preview', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url }),
+          });
+          if (res.ok) {
+            data = await res.json();
+          }
+        } catch {}
+
+        // 2) Thử tạo job ở chế độ previewOnly nếu backend hỗ trợ
+        if (!data) {
+          const res = await fetch('/api/jobs', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url, previewOnly: true, mode: 'preview' }),
+          });
+          const json = await res.json();
+          if (!res.ok) throw new Error(json.error || 'Không thể lấy thông tin truyện');
+          currentJobId = json.jobId || null;
+          data = json;
+        }
+
+        previewLoaded = true;
+        lastJobData = Object.assign({}, lastJobData || {}, data, {
+          tocUrl: url,
+          status: data.status || 'preview',
+        });
+
+        renderJob(Object.assign({
+          tocUrl: url,
+          status: 'preview',
+          completedChapters: 0,
+          totalChapters: (data.chapters && data.chapters.length) || data.totalChapters || 0,
+          message: 'Đã lấy thông tin — hãy chỉnh sửa & chọn chương rồi bấm Tải',
+          epubReady: false,
+        }, data));
+
+        downloadBox.classList.remove('hidden');
+        downloadBtnWrap.classList.remove('hidden');
+        setDownloadBtnState('ready', 'Tải Epub');
+      } catch (err) {
+        startErr.textContent = err.message;
+        startErr.classList.remove('hidden');
+        statusBadge.textContent = 'Lỗi lấy thông tin';
+        statusBadge.className = 'badge error';
+      } finally {
+        startBtn.disabled = false;
+      }
+    }
+
+    async function startJob(url, selectionPayload) {
+      startErr.classList.add('hidden');
+      startBtn.disabled = true;
+      stopPolling();
+      lastLogLen = -1;
+      currentJobUrl = url;
+      setDownloadBtnState('loading', 'Đang tải chương...');
+      downloadBtnWrap.classList.remove('hidden');
+      try {
+        const body = Object.assign({ url }, selectionPayload || {});
         const res = await fetch('/api/jobs', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(Object.assign({ url }, getSelectedChaptersPayload() || {})),
+          body: JSON.stringify(body),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Không thể tạo tác vụ');
@@ -2226,12 +2306,11 @@
         startErr.textContent = err.message;
         startErr.classList.remove('hidden');
         startBtn.disabled = false;
+        setDownloadBtnState('ready', 'Tải Epub');
       }
     }
 
     downloadBtn.addEventListener('click', async () => {
-      if (!currentJobId) return;
-      if (!lastJobData || !lastJobData.epubReady || lastJobData.status !== 'done') return;
       if (!fileNameEdit.classList.contains('hidden')) commitFileEdit();
 
       const meta = getCoverMeta();
@@ -2256,6 +2335,21 @@
       }
       if (chSel) Object.assign(payload, chSel);
 
+      // Nếu đang ở chế độ xem trước (chưa tải chương) -> bắt đầu tải & đóng gói đúng số chương đã chọn
+      if (!lastJobData || !lastJobData.epubReady || lastJobData.status !== 'done') {
+        const url = currentJobUrl || tocUrl.value.trim();
+        if (!url) return;
+        previewLoaded = false;
+        await startJob(url, Object.assign({
+          title: meta.title,
+          author: meta.author || 'Không rõ',
+          filename: finalName,
+          coverDataUrl: payload.coverDataUrl,
+        }, chSel || {}));
+        return;
+      }
+
+      if (!currentJobId) return;
       setDownloadBtnState('loading', 'Đang tải...');
       try {
         const res = await fetch('/api/jobs/' + encodeURIComponent(currentJobId) + '/download', {
@@ -2302,7 +2396,7 @@
 
     startForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      startJob(tocUrl.value.trim());
+      fetchStoryPreview(tocUrl.value.trim());
     });
 
     retryBtn.addEventListener('click', () => {
