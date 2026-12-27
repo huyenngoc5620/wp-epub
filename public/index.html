@@ -293,7 +293,32 @@
     }
 
     .progress-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 8px; gap: 10px; }
-    .pct-label { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); flex-shrink: 0; }
+    .progress-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+    .pct-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px;
+      font-size: 0.78rem; font-weight: 700; font-variant-numeric: tabular-nums;
+      background: var(--accent-soft); color: var(--accent);
+      border: 1px solid rgba(38, 89, 71, 0.16);
+      flex-shrink: 0;
+    }
+    .pct-tag.done { background: var(--ok-bg); color: var(--ok); border-color: rgba(15, 118, 74, 0.2); }
+    .pct-tag.error { background: var(--err-bg); color: var(--err); border-color: var(--err-border); }
+    .pct-spinner {
+      width: 12px; height: 12px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+    .cancel-top-btn {
+      width: 30px; height: 30px; padding: 0; flex-shrink: 0;
+      border-radius: 999px;
+      background: var(--err-bg); color: var(--err);
+      border: 1px solid var(--err-border); box-shadow: none;
+    }
+    .cancel-top-btn:hover { background: #fee2e2; transform: none; }
     .bar { height: 10px; background: #ece7de; border-radius: 999px; overflow: hidden; }
     .bar > div {
       height: 100%; width: 0%; border-radius: 999px;
@@ -594,8 +619,19 @@
       </div>
 
       <div class="progress-top">
-        <span id="statusBadge" class="badge">Khởi tạo</span>
-        <span id="progressPct" class="pct-label">0%</span>
+        <div class="progress-left">
+          <span id="statusBadge" class="badge">Khởi tạo</span>
+          <span id="progressPct" class="pct-tag">
+            <span id="pctSpinner" class="pct-spinner" aria-hidden="true"></span>
+            <span id="progressPctText">0%</span>
+          </span>
+        </div>
+        <button id="cancelBtn" type="button" class="cancel-top-btn hidden" aria-label="Hủy tải về" title="Hủy tải về">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/>
+            <path d="m6 6 12 12"/>
+          </svg>
+        </button>
       </div>
       <div class="bar"><div id="progressFill"></div></div>
 
@@ -623,7 +659,7 @@
       </div>
 
       <div id="downloadBox" class="download-box hidden">
-        <label>Thông tin</label>
+        <label>Thông tin Epub</label>
         <div id="fileNameView" class="file-view-row">
           <span class="file-name-text"><span id="fileNameText"></span><span class="file-name-ext">.epub</span></span>
           <button id="editFileBtn" type="button" class="icon-btn" aria-label="Sửa tên truyện, tác giả và tên file" title="Sửa">
@@ -670,12 +706,6 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
             <path d="M21 3v5h-5"/>
-          </svg>
-        </button>
-        <button id="cancelBtn" type="button" class="btn-danger btn-icon hidden" aria-label="Hủy" title="Hủy">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M18 6 6 18"/>
-            <path d="m6 6 12 12"/>
           </svg>
         </button>
       </div>
@@ -1162,6 +1192,8 @@
     const bookMeta = document.getElementById('bookMeta');
     const progressFill = document.getElementById('progressFill');
     const progressPct = document.getElementById('progressPct');
+    const pctSpinner = document.getElementById('pctSpinner');
+    const progressPctText = document.getElementById('progressPctText');
     const pwBox = document.getElementById('pwBox');
     const pwInfo = document.getElementById('pwInfo');
     const pwErr = document.getElementById('pwErr');
@@ -1788,7 +1820,11 @@
         ? Math.round((data.completedChapters / data.totalChapters) * 100)
         : (data.status === 'done' ? 100 : 0);
       progressFill.style.width = pct + '%';
-      progressPct.textContent = pct + '%';
+      progressPctText.textContent = pct + '%';
+      const active = ['fetching_toc', 'running', 'need_password', 'building'].includes(data.status);
+      pctSpinner.classList.toggle('hidden', !active);
+      progressPct.classList.toggle('done', data.status === 'done');
+      progressPct.classList.toggle('error', data.status === 'error' || data.status === 'canceled');
 
       synWrap.classList.toggle('hidden', !data.synopsisText);
       if (data.synopsisText) synopsisBox.textContent = data.synopsisText;
@@ -1821,7 +1857,8 @@
         bookSize.classList.add('hidden');
       }
 
-      const canShowInfoForm = Boolean(data.bookTitle) || Boolean(data.epubReady && data.status === 'done');
+      const isReadyToDownload = Boolean(data.epubReady && data.status === 'done');
+      const canShowInfoForm = Boolean(data.bookTitle) || isReadyToDownload;
       if (canShowInfoForm && data.status !== 'canceled') {
         if (!customMetaEdited) {
           currentFileBase = sanitizeBaseFileName(
@@ -1830,13 +1867,12 @@
           fileNameText.textContent = currentFileBase;
         }
         downloadBox.classList.remove('hidden');
-        downloadBtnWrap.classList.remove('hidden');
 
-        const isReadyToDownload = Boolean(data.epubReady && data.status === 'done');
         if (isReadyToDownload) {
+          downloadBtnWrap.classList.remove('hidden');
           setDownloadBtnState('ready', 'Tải Epub');
         } else {
-          setDownloadBtnState('loading', 'Đang xử lý...');
+          downloadBtnWrap.classList.add('hidden');
         }
       } else {
         downloadBox.classList.add('hidden');
@@ -1844,7 +1880,6 @@
         setFileEditMode(false);
       }
 
-      const active = ['fetching_toc', 'running', 'need_password', 'building'].includes(data.status);
       const isError = data.status === 'error';
       cancelBtn.classList.toggle('hidden', !(active || isError));
       retryBtn.classList.toggle('hidden', !isError);
