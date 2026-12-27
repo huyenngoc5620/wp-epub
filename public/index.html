@@ -7,9 +7,7 @@
   <link id="faviconLink" rel="icon" type="image/png" href="/Mine-epub.PNG" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Dancing+Script:wght@600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Mali:wght@500;600;700&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,600;0,700;1,700&family=Nunito:wght@600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Quicksand:wght@600;700&family=Spectral:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cinzel:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700&family=Caveat:wght@600;700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Dancing+Script:wght@600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Mali:wght@500;600;700&family=Montserrat:wght@500;600;700&family=Noto+Serif:ital,wght@0,600;0,700;1,700&family=Nunito:wght@600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Quicksand:wght@600;700&family=Spectral:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
   <link rel="apple-touch-icon" href="/Mine-epub.PNG" />
   <style>
     :root {
@@ -573,7 +571,6 @@
               <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
               <path d="M21 3v5h-5"/>
             </svg>
-            Đổi
           </button>
         </div>
         <div class="book-info">
@@ -698,6 +695,84 @@
     };
 
     const COVER_TEMPLATES = [
+      {
+        id: 'vintage-butterfly',
+        src: '/covers/vintage-butterfly.png',
+        title: {
+          topRatio: 0.37,
+          bottomRatio: 0.56,
+          centerXRatio: 0.50,
+          maxWidthRatio: 0.72,
+          fontFamily: '"Playfair Display", "Cormorant Garamond", Georgia, serif',
+          color: '#3a322d',
+          uppercase: true,
+          maxLines: 2,
+          baseSize: 44,
+          minSize: 22,
+          shadow: 'none',
+        },
+        author: {
+          yRatio: 0.79,
+          centerXRatio: 0.50,
+          maxWidthRatio: 0.66,
+          fontFamily: '"Cormorant Garamond", "Playfair Display", Georgia, serif',
+          color: '#4a4039',
+          uppercase: true,
+          size: 22,
+        },
+      },
+      {
+        id: 'frame-books',
+        src: '/covers/frame-books.png',
+        title: {
+          topRatio: 0.14,
+          bottomRatio: 0.30,
+          centerXRatio: 0.50,
+          maxWidthRatio: 0.68,
+          fontFamily: '"Mali", "Nunito", system-ui, sans-serif',
+          color: '#e87a46',
+          uppercase: false,
+          maxLines: 2,
+          baseSize: 42,
+          minSize: 22,
+          shadow: 'none',
+        },
+        author: {
+          yRatio: 0.80,
+          centerXRatio: 0.50,
+          maxWidthRatio: 0.62,
+          fontFamily: '"Nunito", "Quicksand", system-ui, sans-serif',
+          color: '#e6b830',
+          uppercase: false,
+          size: 22,
+        },
+      },
+      {
+        id: 'mirror-rabbits',
+        src: '/covers/mirror-rabbits.png',
+        title: {
+          topRatio: 0.65,
+          bottomRatio: 0.78,
+          centerXRatio: 0.50,
+          maxWidthRatio: 0.64,
+          fontFamily: '"Caveat", "Dancing Script", cursive',
+          color: '#5a6b54',
+          uppercase: false,
+          maxLines: 2,
+          baseSize: 46,
+          minSize: 24,
+          shadow: 'none',
+        },
+        author: {
+          yRatio: 0.825,
+          centerXRatio: 0.50,
+          maxWidthRatio: 0.58,
+          fontFamily: '"Caveat", "Dancing Script", cursive',
+          color: '#73826d',
+          uppercase: false,
+          size: 24,
+        },
+      },
       {
         id: 'vintage-lights',
         src: '/covers/vintage-lights.png',
@@ -866,14 +941,14 @@
           topRatio: 0.38,
           bottomRatio: 0.58,
           centerXRatio: 0.42,
-          maxWidthRatio: 0.60,
+          maxWidthRatio: 0.54,
           fontFamily: '"Playfair Display", Georgia, serif',
           italic: true,
           color: '#fbf3e4',
           uppercase: false,
           maxLines: 3,
-          baseSize: 42,
-          minSize: 24,
+          baseSize: 38,
+          minSize: 20,
           shadow: '0 2px 8px rgba(0,0,0,0.35)',
         },
         author: {
@@ -997,7 +1072,7 @@
         src: '/covers/rose-gold-frame.png',
         title: {
           topRatio: 0.76,
-          bottomRatio: 0.90,
+          bottomRatio: 0.94,
           centerXRatio: 0.50,
           maxWidthRatio: 0.84,
           fontFamily: '"Cormorant Garamond", Georgia, serif',
@@ -1005,8 +1080,8 @@
           color: '#fff8f6',
           uppercase: true,
           maxLines: 2,
-          baseSize: 44,
-          minSize: 24,
+          baseSize: 40,
+          minSize: 20,
           shadow: '0 2px 8px rgba(70,30,38,0.35)',
         },
         author: {
@@ -1228,7 +1303,7 @@
       const cleaned = String(raw || '')
         .normalize('NFC')
         .replace(/\.epub$/i, '')
-        .replace(/[\\/:*?"<>|]+/g, ' ')
+        .replace(/[\/:*?"<>|]+/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
       return cleaned || 'truyen';
@@ -1270,34 +1345,22 @@
       return COVER_TEMPLATES[chosenTemplateIdx];
     }
 
-    function wrapCanvasLines(ctx, text, maxWidth, maxLines) {
+    function wrapCanvasLines(ctx, text, maxWidth) {
       const words = String(text || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
       if (!words.length) return ['Không rõ tiêu đề'];
       const lines = [];
       let cur = '';
-      for (let i = 0; i < words.length; i++) {
-        const w = words[i];
+      for (const w of words) {
         const next = cur ? cur + ' ' + w : w;
         if (ctx.measureText(next).width > maxWidth && cur) {
           lines.push(cur);
           cur = w;
-          if (lines.length === maxLines - 1) {
-            const rest = words.slice(i + 1).join(' ');
-            if (rest) {
-              let tail = cur + ' ' + rest;
-              while (tail.length > 3 && ctx.measureText(tail + '…').width > maxWidth) {
-                tail = tail.slice(0, -1).trim();
-              }
-              lines.push(ctx.measureText(tail).width > maxWidth ? tail + '…' : tail);
-              return lines;
-            }
-          }
         } else {
           cur = next;
         }
       }
       if (cur) lines.push(cur);
-      return lines.slice(0, maxLines);
+      return lines;
     }
 
     async function ensureFontsLoadedForTemplate(tpl, title, author) {
@@ -1344,14 +1407,47 @@
       const maxWidth = canvas.width * tCfg.maxWidthRatio;
       const titleStylePrefix = (tCfg.italic ? 'italic ' : '') + '700 ';
 
+      const hardMinSize = Math.max(16, (tCfg.minSize || 22) - 8);
+      const allowedMaxLines = Math.max(tCfg.maxLines || 2, 4);
+      const lineHeightRatio = 1.2;
+
       let fontSize = tCfg.baseSize;
       let lines = [];
-      for (; fontSize >= tCfg.minSize; fontSize -= 2) {
+      let fitted = false;
+
+      // Ưu tiên 1: Giảm cỡ chữ trong giới hạn maxLines gốc
+      for (let size = tCfg.baseSize; size >= tCfg.minSize; size -= 2) {
+        ctx.font = titleStylePrefix + size + 'px ' + tCfg.fontFamily;
+        const candidate = wrapCanvasLines(ctx, titleText, maxWidth);
+        const lh = Math.round(size * lineHeightRatio);
+        if (candidate.length <= tCfg.maxLines && candidate.length * lh <= boxHeight) {
+          fontSize = size;
+          lines = candidate;
+          fitted = true;
+          break;
+        }
+      }
+
+      // Ưu tiên 2: Tên quá dài -> cho phép thêm dòng (tới allowedMaxLines) và giảm font sâu hơn
+      if (!fitted) {
+        for (let size = tCfg.minSize - 2; size >= hardMinSize; size -= 1) {
+          ctx.font = titleStylePrefix + size + 'px ' + tCfg.fontFamily;
+          const candidate = wrapCanvasLines(ctx, titleText, maxWidth);
+          const lh = Math.round(size * lineHeightRatio);
+          if (candidate.length <= allowedMaxLines && candidate.length * lh <= boxHeight * 1.15) {
+            fontSize = size;
+            lines = candidate;
+            fitted = true;
+            break;
+          }
+        }
+      }
+
+      // Dự phòng cuối cùng: giữ đủ chữ, chỉ ép nhỏ thêm nếu thật sự cần
+      if (!fitted) {
+        fontSize = hardMinSize;
         ctx.font = titleStylePrefix + fontSize + 'px ' + tCfg.fontFamily;
-        lines = wrapCanvasLines(ctx, titleText, maxWidth, tCfg.maxLines);
-        const lineHeight = Math.round(fontSize * 1.24);
-        const fitsWidth = lines.every((l) => ctx.measureText(l).width <= maxWidth);
-        if (fitsWidth && lines.length * lineHeight <= boxHeight) break;
+        lines = wrapCanvasLines(ctx, titleText, maxWidth).slice(0, allowedMaxLines);
       }
 
       ctx.save();
@@ -1364,7 +1460,7 @@
         ctx.shadowBlur = 8;
         ctx.shadowOffsetY = 2;
       }
-      const lineHeight = Math.round(fontSize * 1.24);
+      const lineHeight = Math.round(fontSize * lineHeightRatio);
       const centerX = canvas.width * (tCfg.centerXRatio ?? 0.5);
       const centerY = boxTop + boxHeight / 2;
       const startY = centerY - ((lines.length - 1) * lineHeight) / 2;
