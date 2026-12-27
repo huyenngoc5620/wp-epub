@@ -278,6 +278,19 @@
     .badge.done { background: var(--ok-bg); color: var(--ok); }
     .badge.error { background: var(--err-bg); color: var(--err); }
     .meta { font-size: 0.89rem; color: var(--muted); }
+    .meta-size { font-size: 0.84rem; color: var(--accent); font-weight: 600; margin-top: 3px; }
+    .btn-spinner {
+      width: 16px;
+      height: 16px;
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+    #downloadBtnWrap {
+      margin-top: 12px;
+    }
 
     .progress-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 8px; gap: 10px; }
     .pct-label { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); flex-shrink: 0; }
@@ -306,7 +319,6 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 12px;
       padding: 10px 12px;
       border-radius: var(--radius-sm);
       background: #fff;
@@ -326,7 +338,6 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      margin-bottom: 12px;
       padding: 12px;
       border-radius: var(--radius-sm);
       background: #fff;
@@ -578,6 +589,7 @@
             <strong id="bookTitle" class="book-title">Đang xử lý...</strong>
           </div>
           <div id="bookMeta" class="meta"></div>
+          <div id="bookSize" class="meta-size hidden"></div>
         </div>
       </div>
 
@@ -611,7 +623,7 @@
       </div>
 
       <div id="downloadBox" class="download-box hidden">
-        <label>Thông tin Epub</label>
+        <label>Thông tin</label>
         <div id="fileNameView" class="file-view-row">
           <span class="file-name-text"><span id="fileNameText"></span><span class="file-name-ext">.epub</span></span>
           <button id="editFileBtn" type="button" class="icon-btn" aria-label="Sửa tên truyện, tác giả và tên file" title="Sửa">
@@ -639,8 +651,12 @@
             <button id="cancelFileBtn" type="button" class="btn-secondary">Hủy</button>
           </div>
         </div>
+      </div>
+
+      <div id="downloadBtnWrap" class="hidden">
         <button id="downloadBtn" type="button" class="btn-full" disabled>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <span id="downloadSpinner" class="btn-spinner" aria-hidden="true"></span>
+          <svg id="downloadIcon" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
             <polyline points="7 10 12 15 17 10"/>
             <line x1="12" y1="15" x2="12" y2="3"/>
@@ -755,7 +771,7 @@
           bottomRatio: 0.78,
           centerXRatio: 0.50,
           maxWidthRatio: 0.64,
-          fontFamily: '"Dancing Script", "Cormorant Garamond", cursive',
+          fontFamily: '"Caveat", "Dancing Script", cursive',
           color: '#5a6b54',
           uppercase: false,
           maxLines: 2,
@@ -834,7 +850,7 @@
           bottomRatio: 0.30,
           centerXRatio: 0.50,
           maxWidthRatio: 0.80,
-          fontFamily: '"Playfair Display", "Cormorant Garamond", Georgia, serif',
+          fontFamily: '"Playfair Display", "Noto Serif", Georgia, serif',
           color: '#f2f2f2',
           uppercase: false,
           maxLines: 2,
@@ -910,7 +926,7 @@
       },
       {
         id: 'dark-floral',
-        src: '/covers/dark-floral.png',
+        src: '/covers/cover-dark-floral.png',
         title: {
           topRatio: 0.17,
           bottomRatio: 0.34,
@@ -970,7 +986,7 @@
           bottomRatio: 0.24,
           centerXRatio: 0.50,
           maxWidthRatio: 0.80,
-          fontFamily: '"Oswald", "Montserrat", sans-serif',
+          fontFamily: '"Nunito", "Be Vietnam Pro", system-ui, sans-serif',
           color: '#524628',
           uppercase: false,
           maxLines: 2,
@@ -1022,7 +1038,7 @@
           bottomRatio: 0.58,
           centerXRatio: 0.50,
           maxWidthRatio: 0.62,
-          fontFamily: '"Dancing Script", "Cormorant Garamond", cursive',
+          fontFamily: '"Cormorant Garamond", Georgia, serif',
           color: '#5a503f',
           uppercase: false,
           maxLines: 3,
@@ -1166,6 +1182,10 @@
     const saveFileBtn = document.getElementById('saveFileBtn');
     const cancelFileBtn = document.getElementById('cancelFileBtn');
     const downloadBtn = document.getElementById('downloadBtn');
+    const bookSize = document.getElementById('bookSize');
+    const downloadBtnWrap = document.getElementById('downloadBtnWrap');
+    const downloadSpinner = document.getElementById('downloadSpinner');
+    const downloadIcon = document.getElementById('downloadIcon');
     const downloadBtnLabel = document.getElementById('downloadBtnLabel');
     const retryBtn = document.getElementById('retryBtn');
     const cancelBtn = document.getElementById('cancelBtn');
@@ -1588,6 +1608,22 @@
       }
     }
 
+    function formatBytes(bytes) {
+      const n = Number(bytes);
+      if (!Number.isFinite(n) || n <= 0) return '';
+      if (n < 1024) return n + ' B';
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+      return (n / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function setDownloadBtnState(state, label) {
+      const isLoading = state === 'loading';
+      downloadBtn.disabled = isLoading;
+      downloadSpinner.classList.toggle('hidden', !isLoading);
+      downloadIcon.classList.toggle('hidden', isLoading);
+      downloadBtnLabel.textContent = label;
+    }
+
     function formatStatusBadgeText(data) {
       if (data.status === 'done') return 'Hoàn tất';
       if (data.status === 'need_password') return 'Cần mật khẩu';
@@ -1775,6 +1811,16 @@
         lastPwKey = '';
       }
 
+      const sizeBytes = data.epubSize ?? data.fileSize ?? data.size ?? 0;
+      const sizeStr = formatBytes(sizeBytes);
+      if (sizeStr) {
+        bookSize.textContent = 'Dung lượng: ' + sizeStr;
+        bookSize.classList.remove('hidden');
+      } else {
+        bookSize.textContent = '';
+        bookSize.classList.add('hidden');
+      }
+
       const canShowInfoForm = Boolean(data.bookTitle) || Boolean(data.epubReady && data.status === 'done');
       if (canShowInfoForm && data.status !== 'canceled') {
         if (!customMetaEdited) {
@@ -1784,12 +1830,17 @@
           fileNameText.textContent = currentFileBase;
         }
         downloadBox.classList.remove('hidden');
+        downloadBtnWrap.classList.remove('hidden');
 
         const isReadyToDownload = Boolean(data.epubReady && data.status === 'done');
-        downloadBtn.disabled = !isReadyToDownload;
-        downloadBtnLabel.textContent = isReadyToDownload ? 'Tải Epub' : 'Đang xử lý...';
+        if (isReadyToDownload) {
+          setDownloadBtnState('ready', 'Tải Epub');
+        } else {
+          setDownloadBtnState('loading', 'Đang xử lý...');
+        }
       } else {
         downloadBox.classList.add('hidden');
+        downloadBtnWrap.classList.add('hidden');
         setFileEditMode(false);
       }
 
@@ -1823,8 +1874,10 @@
       currentJobUrl = url;
       setFileEditMode(false);
       downloadBox.classList.add('hidden');
-      downloadBtn.disabled = true;
-      downloadBtnLabel.textContent = 'Đang xử lý...';
+      downloadBtnWrap.classList.add('hidden');
+      bookSize.textContent = '';
+      bookSize.classList.add('hidden');
+      setDownloadBtnState('loading', 'Đang xử lý...');
       logsBox.classList.add('hidden');
       toggleLogBtn.setAttribute('aria-expanded', 'false');
       swapCoverBtn.classList.add('hidden');
@@ -1866,8 +1919,7 @@
         payload.coverDataUrl = await generateCoverPng(meta.title, meta.author);
       }
 
-      downloadBtn.disabled = true;
-      downloadBtnLabel.textContent = 'Đang tải...';
+      setDownloadBtnState('loading', 'Đang tải...');
       try {
         const res = await fetch('/api/jobs/' + encodeURIComponent(currentJobId) + '/download', {
           method: 'POST',
@@ -1876,6 +1928,11 @@
         });
         if (!res.ok) throw new Error('Không thể tải file EPUB');
         const blob = await res.blob();
+        const blobSizeStr = formatBytes(blob.size);
+        if (blobSizeStr) {
+          bookSize.textContent = 'Dung lượng: ' + blobSizeStr;
+          bookSize.classList.remove('hidden');
+        }
         const blobUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = blobUrl;
@@ -1888,8 +1945,7 @@
         statusBadge.textContent = err.message;
         statusBadge.className = 'badge error';
       } finally {
-        downloadBtn.disabled = false;
-        downloadBtnLabel.textContent = 'Tải Epub';
+        setDownloadBtnState('ready', 'Tải Epub');
       }
     });
 
