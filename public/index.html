@@ -729,26 +729,6 @@
         </form>
       </div>
 
-      <div id="chapterBox" class="chapter-box hidden">
-        <div class="chapter-box-head">
-          <span>Chọn chương tải (<span id="selectedChapterCount">0</span>/<span id="totalChapterCount">0</span>)</span>
-          <div class="chapter-presets">
-            <button id="selectAllChBtn" type="button" class="chip-btn">Tất cả</button>
-            <button id="skipSideChBtn" type="button" class="chip-btn">Bỏ ngoại truyện</button>
-            <button id="toggleChListBtn" type="button" class="chip-btn">Danh sách</button>
-          </div>
-        </div>
-        <div class="chapter-range-row">
-          <span style="font-size:0.8rem;color:var(--muted);">Từ</span>
-          <input id="rangeStartInput" type="number" min="1" value="1" />
-          <span style="font-size:0.8rem;color:var(--muted);">đến</span>
-          <input id="rangeEndInput" type="number" min="1" value="1" />
-          <button id="applyRangeBtn" type="button" class="chip-btn">Áp dụng</button>
-        </div>
-        <div id="chapterList" class="chapter-list hidden"></div>
-        <div id="chapterSummary" class="chapter-summary"></div>
-      </div>
-
       <div id="downloadBox" class="download-box hidden">
         <label>Thông tin Epub</label>
         <div id="fileNameView" class="file-view-row">
@@ -778,6 +758,25 @@
             <button id="cancelFileBtn" type="button" class="btn-secondary">Hủy</button>
           </div>
         </div>
+      </div>
+
+      <div id="chapterBox" class="chapter-box hidden">
+        <div class="chapter-box-head">
+          <span>Chọn chương tải (<span id="selectedChapterCount">0</span>/<span id="totalChapterCount">0</span>)</span>
+          <div class="chapter-presets">
+            <button id="toggleRangeBtn" type="button" class="chip-btn">Nhập chương</button>
+            <button id="toggleChListBtn" type="button" class="chip-btn">Danh sách</button>
+          </div>
+        </div>
+        <div id="chapterRangeRow" class="chapter-range-row hidden">
+          <span style="font-size:0.8rem;color:var(--muted);">Từ</span>
+          <input id="rangeStartInput" type="number" min="1" value="1" />
+          <span style="font-size:0.8rem;color:var(--muted);">đến</span>
+          <input id="rangeEndInput" type="number" min="1" value="1" />
+          <button id="applyRangeBtn" type="button" class="chip-btn">Áp dụng</button>
+        </div>
+        <div id="chapterList" class="chapter-list hidden"></div>
+        <div id="chapterSummary" class="chapter-summary"></div>
       </div>
 
       <div id="downloadBtnWrap" class="hidden">
@@ -1289,9 +1288,9 @@
     const chapterBox = document.getElementById('chapterBox');
     const selectedChapterCount = document.getElementById('selectedChapterCount');
     const totalChapterCount = document.getElementById('totalChapterCount');
-    const selectAllChBtn = document.getElementById('selectAllChBtn');
-    const skipSideChBtn = document.getElementById('skipSideChBtn');
+    const toggleRangeBtn = document.getElementById('toggleRangeBtn');
     const toggleChListBtn = document.getElementById('toggleChListBtn');
+    const chapterRangeRow = document.getElementById('chapterRangeRow');
     const rangeStartInput = document.getElementById('rangeStartInput');
     const rangeEndInput = document.getElementById('rangeEndInput');
     const applyRangeBtn = document.getElementById('applyRangeBtn');
@@ -1358,24 +1357,45 @@
       });
     }
 
+    function getEffectiveTotalChapters() {
+      return jobChapters.length || (lastJobData && Number(lastJobData.totalChapters)) || 0;
+    }
+
     function updateChapterSummaryText() {
-      const total = jobChapters.length;
-      const sel = selectedChapterIndices.size;
-      totalChapterCount.textContent = String(total);
-      selectedChapterCount.textContent = String(sel);
-      const sideCount = jobChapters.filter((c) => c.isSide).length;
+      const total = getEffectiveTotalChapters();
       if (!total) {
+        totalChapterCount.textContent = '0';
+        selectedChapterCount.textContent = '0';
         chapterSummary.textContent = '';
         return;
       }
-      const parts = [sel + ' / ' + total + ' chương được chọn'];
-      if (sideCount > 0) parts.push('phát hiện ' + sideCount + ' mục nghi ngoại truyện');
-      if (activePreset === 'skip_side') parts.push('đã lọc bỏ ngoại truyện');
-      chapterSummary.textContent = parts.join(' • ');
+      totalChapterCount.textContent = String(total);
+      let sel = total;
+      if (jobChapters.length) {
+        sel = selectedChapterIndices.size;
+      } else if (activePreset === 'range') {
+        const start = Math.max(1, Math.min(total, parseInt(rangeStartInput.value, 10) || 1));
+        const end = Math.max(start, Math.min(total, parseInt(rangeEndInput.value, 10) || total));
+        sel = end - start + 1;
+      }
+      selectedChapterCount.textContent = String(sel);
+
+      if (sel === total) {
+        chapterSummary.textContent = 'Mặc định tải toàn bộ ' + total + ' chương.';
+      } else {
+        chapterSummary.textContent = 'Sẽ tải ' + sel + ' / ' + total + ' chương đã chọn.';
+      }
     }
 
     function renderChapterListUI() {
       chapterListEl.innerHTML = '';
+      if (!jobChapters.length) {
+        const empty = document.createElement('div');
+        empty.className = 'log-empty';
+        empty.textContent = 'Server chưa trả về danh sách tên chương chi tiết.';
+        chapterListEl.appendChild(empty);
+        return;
+      }
       const frag = document.createDocumentFragment();
       jobChapters.forEach((ch) => {
         const label = document.createElement('label');
@@ -1385,8 +1405,6 @@
         cb.checked = selectedChapterIndices.has(ch.index);
         cb.addEventListener('change', () => {
           activePreset = 'custom';
-          selectAllChBtn.classList.remove('active');
-          skipSideChBtn.classList.remove('active');
           if (cb.checked) selectedChapterIndices.add(ch.index);
           else selectedChapterIndices.delete(ch.index);
           updateChapterSummaryText();
@@ -1411,22 +1429,23 @@
 
     function syncChaptersFromJob(data) {
       const chapters = extractChaptersFromJob(data);
+      const total = chapters.length || Number(data.totalChapters) || 0;
+      if (!total) return;
+
+      chapterBox.classList.remove('hidden');
+      rangeStartInput.max = String(total);
+      rangeEndInput.max = String(total);
+
       if (!chapters.length) {
-        if (data.totalChapters > 0 && !jobChapters.length) {
-          chapterBox.classList.remove('hidden');
-          totalChapterCount.textContent = String(data.totalChapters);
-          selectedChapterCount.textContent = String(data.totalChapters);
+        if (!jobChapters.length && activePreset === 'all') {
           rangeStartInput.value = '1';
-          rangeEndInput.value = String(data.totalChapters);
-          rangeEndInput.max = String(data.totalChapters);
-          chapterSummary.textContent = 'Danh sách chi tiết sẽ mở khóa khi server trả về mục lục.';
+          rangeEndInput.value = String(total);
         }
+        updateChapterSummaryText();
         return;
       }
+
       const sig = chapters.map((c) => c.index + ':' + c.title).join('|');
-      chapterBox.classList.remove('hidden');
-      rangeStartInput.max = String(chapters.length);
-      rangeEndInput.max = String(chapters.length);
       if (sig !== chapterListSignature) {
         chapterListSignature = sig;
         jobChapters = chapters;
@@ -1434,42 +1453,40 @@
         rangeStartInput.value = '1';
         rangeEndInput.value = String(chapters.length);
         activePreset = 'all';
-        selectAllChBtn.classList.add('active');
-        skipSideChBtn.classList.remove('active');
         renderChapterListUI();
       }
       updateChapterSummaryText();
     }
 
-    selectAllChBtn.addEventListener('click', () => {
-      activePreset = 'all';
-      selectAllChBtn.classList.add('active');
-      skipSideChBtn.classList.remove('active');
-      selectedChapterIndices = new Set(jobChapters.map((c) => c.index));
-      rangeStartInput.value = '1';
-      rangeEndInput.value = String(Math.max(1, jobChapters.length));
-      renderChapterListUI();
-      updateChapterSummaryText();
+    toggleRangeBtn.addEventListener('click', () => {
+      const willShow = chapterRangeRow.classList.contains('hidden');
+      chapterRangeRow.classList.toggle('hidden', !willShow);
+      toggleRangeBtn.classList.toggle('active', willShow);
+      if (willShow) {
+        chapterListEl.classList.add('hidden');
+        toggleChListBtn.classList.remove('active');
+        rangeStartInput.focus();
+      }
     });
 
-    skipSideChBtn.addEventListener('click', () => {
-      activePreset = 'skip_side';
-      skipSideChBtn.classList.add('active');
-      selectAllChBtn.classList.remove('active');
-      selectedChapterIndices = new Set(jobChapters.filter((c) => !c.isSide).map((c) => c.index));
-      renderChapterListUI();
-      updateChapterSummaryText();
+    toggleChListBtn.addEventListener('click', () => {
+      const willShow = chapterListEl.classList.contains('hidden');
+      chapterListEl.classList.toggle('hidden', !willShow);
+      toggleChListBtn.classList.toggle('active', willShow);
+      if (willShow) {
+        chapterRangeRow.classList.add('hidden');
+        toggleRangeBtn.classList.remove('active');
+        renderChapterListUI();
+      }
     });
 
     applyRangeBtn.addEventListener('click', () => {
-      const total = jobChapters.length || Number(rangeEndInput.max) || 1;
-      let start = Math.max(1, Math.min(total, parseInt(rangeStartInput.value, 10) || 1));
-      let end = Math.max(start, Math.min(total, parseInt(rangeEndInput.value, 10) || total));
+      const total = getEffectiveTotalChapters() || Number(rangeEndInput.max) || 1;
+      const start = Math.max(1, Math.min(total, parseInt(rangeStartInput.value, 10) || 1));
+      const end = Math.max(start, Math.min(total, parseInt(rangeEndInput.value, 10) || total));
       rangeStartInput.value = String(start);
       rangeEndInput.value = String(end);
-      activePreset = 'range';
-      selectAllChBtn.classList.remove('active');
-      skipSideChBtn.classList.remove('active');
+      activePreset = (start === 1 && end === total) ? 'all' : 'range';
       if (jobChapters.length) {
         selectedChapterIndices = new Set();
         for (let i = start - 1; i < end; i++) selectedChapterIndices.add(i);
@@ -1478,27 +1495,33 @@
       updateChapterSummaryText();
     });
 
-    toggleChListBtn.addEventListener('click', () => {
-      const isHidden = chapterListEl.classList.toggle('hidden');
-      toggleChListBtn.classList.toggle('active', !isHidden);
-    });
-
     function getSelectedChaptersPayload() {
-      const total = jobChapters.length || (lastJobData && lastJobData.totalChapters) || 0;
+      const total = getEffectiveTotalChapters();
       if (!total) return null;
+
+      if (activePreset === 'range') {
+        const start = Math.max(1, Math.min(total, parseInt(rangeStartInput.value, 10) || 1));
+        const end = Math.max(start, Math.min(total, parseInt(rangeEndInput.value, 10) || total));
+        if (start === 1 && end === total) return null;
+        const indices = [];
+        for (let i = start - 1; i < end; i++) indices.push(i);
+        return {
+          selectedChapterIndices: indices,
+          selectedChapters: indices.map((i) => i + 1),
+          chapterRange: { start, end },
+        };
+      }
+
       if (jobChapters.length) {
         const indices = Array.from(selectedChapterIndices).sort((a, b) => a - b);
         if (indices.length === jobChapters.length) return null;
         return {
           selectedChapterIndices: indices,
           selectedChapters: indices.map((i) => i + 1),
-          excludeSideStories: activePreset === 'skip_side',
         };
       }
-      const start = Math.max(1, parseInt(rangeStartInput.value, 10) || 1);
-      const end = Math.max(start, Math.min(total, parseInt(rangeEndInput.value, 10) || total));
-      if (start === 1 && end === total) return null;
-      return { chapterRange: { start, end } };
+
+      return null;
     }
 
 
@@ -2174,7 +2197,10 @@
       chapterListSignature = '';
       activePreset = 'all';
       chapterBox.classList.add('hidden');
+      chapterRangeRow.classList.add('hidden');
       chapterListEl.classList.add('hidden');
+      toggleRangeBtn.classList.remove('active');
+      toggleChListBtn.classList.remove('active');
       currentJobUrl = url;
       setFileEditMode(false);
       downloadBox.classList.add('hidden');
@@ -2223,6 +2249,11 @@
         payload.coverDataUrl = await generateCoverPng(meta.title, meta.author);
       }
       const chSel = getSelectedChaptersPayload();
+      if (chSel && chSel.selectedChapterIndices && chSel.selectedChapterIndices.length === 0) {
+        statusBadge.textContent = 'Vui lòng chọn ít nhất 1 chương để tải';
+        statusBadge.className = 'badge error';
+        return;
+      }
       if (chSel) Object.assign(payload, chSel);
 
       setDownloadBtnState('loading', 'Đang tải...');
