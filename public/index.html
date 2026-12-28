@@ -7,28 +7,29 @@
   <link id="faviconLink" rel="icon" type="image/png" href="/Mine-epub.PNG" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Caveat:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Mali:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Caveat:wght@600;700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Dancing+Script:wght@600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Mali:wght@500;600;700&family=Montserrat:wght@500;600;700&family=Noto+Serif:ital,wght@0,600;0,700;1,700&family=Nunito:wght@600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-outer: #9fb0a3;
-      --bg-sheet: #f4f3ef;
+      --bg-outer: #d6e0d8;
+      --bg-sheet: #dce5de;
       --card: #ffffff;
       --green: #1d4d3b;
       --green-dark: #14382b;
       --green-soft: #e6efe9;
       --red-awning: #b8332a;
+      --wood: #7c4a27;
+      --wood-dark: #5e361b;
       --text: #222624;
-      --muted: #68706b;
-      --border: #dcdad3;
+      --muted: #5e6661;
+      --border: #d7dbd6;
       --err: #b8332a;
-      --err-bg: #fdf2f1;
       --ok: #1d4d3b;
-      --ok-bg: #e6efe9;
       --warn-bg: #fff8eb;
       --warn-border: #e5be73;
       --warn-text: #7c510a;
-      --radius: 10px;
-      --shadow: 0 12px 32px rgba(18, 36, 28, 0.16);
+      --radius: 12px;
+      --shadow: 0 12px 32px rgba(18, 36, 28, 0.12);
+      --shadow-card: 0 4px 16px rgba(18, 36, 28, 0.06);
     }
 
     * { box-sizing: border-box; }
@@ -87,15 +88,14 @@
 
     /* Awning stripe */
     .awning {
-      height: 14px;
+      height: 16px;
       background:
-        radial-gradient(circle at 12px 0, var(--red-awning) 11px, transparent 11.5px) 0 0 / 24px 14px repeat-x,
-        #fff;
-      border-bottom: 1px solid var(--border);
+        radial-gradient(circle at 14px 0, var(--red-awning) 13px, transparent 13.5px) 0 0 / 28px 16px repeat-x,
+        var(--bg-sheet);
     }
 
     .content {
-      padding: 16px;
+      padding: 16px 16px 24px;
       flex: 1;
     }
 
@@ -105,13 +105,66 @@
       border-radius: var(--radius);
       padding: 16px;
       margin-bottom: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Home hero OUTSIDE receipt card */
+    .home-hero {
+      text-align: left;
+      margin: 2px 0 16px;
+      padding: 0 4px;
+    }
+    .home-hero h2 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #17231d;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .home-hero p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #46504b;
+      line-height: 1.48;
+    }
+
+    /* Receipt card with scalloped top & bottom edge */
+    .receipt-card {
+      background: #ffffff;
+      border-left: 1px solid #d5dbd6;
+      border-right: 1px solid #d5dbd6;
+      padding: 20px 16px 22px;
+      margin: 14px 0 22px;
+      box-shadow: 0 10px 24px rgba(18, 36, 28, 0.07);
+      position: relative;
+    }
+    .receipt-card::before,
+    .receipt-card::after {
+      content: "";
+      position: absolute;
+      left: -1px;
+      right: -1px;
+      height: 10px;
+      background-repeat: repeat-x;
+    }
+    .receipt-card::before {
+      top: -10px;
+      background-image: radial-gradient(circle at 8px 10px, #ffffff 7px, transparent 7.5px);
+      background-size: 16px 10px;
+    }
+    .receipt-card::after {
+      bottom: -10px;
+      background-image: radial-gradient(circle at 8px 0, #ffffff 7px, transparent 7.5px);
+      background-size: 16px 10px;
+      filter: drop-shadow(0 2px 1px rgba(18, 36, 28, 0.05));
     }
 
     .receipt-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1.5px dashed var(--border);
+      border-bottom: 1.5px solid #2b332f;
       padding-bottom: 10px;
       margin-bottom: 14px;
       font-size: 0.78rem;
@@ -121,11 +174,6 @@
     }
     .receipt-no { color: var(--red-awning); font-variant-numeric: tabular-nums; }
 
-    /* Home view */
-    .home-hero { text-align: center; margin-bottom: 14px; }
-    .home-hero h2 { margin: 0 0 6px; font-size: 1.35rem; color: var(--green); }
-    .home-hero p { margin: 0; font-size: 0.88rem; color: var(--muted); }
-
     label.field-label {
       display: block;
       font-size: 0.82rem;
@@ -134,7 +182,7 @@
       color: var(--text);
     }
 
-    .url-row { display: flex; gap: 8px; }
+    .url-row { display: flex; gap: 8px; margin-bottom: 14px; }
     input[type="text"], input[type="url"], input[type="password"], input[type="number"] {
       width: 100%;
       padding: 10px 12px;
@@ -147,23 +195,6 @@
       outline: none;
     }
     input:focus { border-color: var(--green); }
-
-    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 14px; }
-    .chip {
-      padding: 5px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #f8f7f3;
-      color: var(--muted);
-      font-size: 0.75rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .chip.active {
-      background: var(--green-soft);
-      border-color: var(--green);
-      color: var(--green);
-    }
 
     .btn {
       width: 100%;
@@ -183,10 +214,14 @@
     .btn-primary:hover { background: var(--green-dark); }
     .btn-secondary {
       background: #fff;
-      color: var(--text);
-      border: 1.5px solid var(--border);
+      color: var(--green);
+      border: 1.5px solid var(--green);
       width: auto;
       padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
     }
     .btn-outline-full {
       background: #fff;
@@ -201,54 +236,137 @@
     }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
+    /* Bookshelf section with wooden plank */
+    .shelf-section {
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid rgba(29, 77, 59, 0.12);
+      border-radius: 14px;
+      padding: 14px 12px 12px;
+    }
+    .shelf-title {
+      margin: 0 0 4px;
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: #1f2e27;
+    }
+    .shelf-sub {
+      margin: 0 0 12px;
+      font-size: 0.8rem;
+      color: #4f5b55;
+    }
+    .shelf-stage {
+      position: relative;
+      padding-bottom: 10px;
+    }
     .shelf-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-top: 10px;
+      gap: 12px;
+      padding: 0 6px;
+      position: relative;
+      z-index: 2;
     }
     .shelf-item {
-      aspect-ratio: 2/3;
+      aspect-ratio: 512 / 800;
       border-radius: 6px;
       overflow: hidden;
-      border: 1px solid var(--border);
+      border: 1px solid rgba(0,0,0,0.08);
       background: #e9e6de;
       cursor: pointer;
+      box-shadow: 0 6px 12px rgba(18, 36, 28, 0.18);
+      transition: transform 0.15s ease;
     }
+    .shelf-item:hover { transform: translateY(-2px); }
     .shelf-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .shelf-plank {
+      height: 12px;
+      background: linear-gradient(180deg, var(--wood) 0%, var(--wood-dark) 100%);
+      border-radius: 3px;
+      box-shadow: 0 6px 10px rgba(34, 22, 12, 0.25);
+      margin-top: -4px;
+      position: relative;
+      z-index: 1;
+    }
 
-    /* Loading screen */
+    /* Animated open book loader (smooth open/close flip) */
     .book-loader {
       width: 132px;
-      height: 96px;
-      margin: 8px auto 14px;
-      border: 3px solid var(--green);
-      border-radius: 8px;
-      background: #fff;
+      height: 86px;
+      margin: 10px auto 18px;
       position: relative;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      overflow: hidden;
-      box-shadow: 0 6px 0 var(--red-awning);
+      perspective: 800px;
     }
-    .book-loader::after {
-      content: "";
+    .book-loader-cover {
+      position: absolute;
+      inset: 7px 0 0 0;
+      background: var(--red-awning);
+      border-radius: 7px;
+      box-shadow: 0 10px 20px rgba(18, 36, 28, 0.18);
+    }
+    .book-loader-spine {
       position: absolute;
       left: 50%;
+      bottom: -3px;
+      transform: translateX(-50%);
+      width: 20px;
+      height: 9px;
+      background: #8b221b;
+      border-radius: 0 0 4px 4px;
+    }
+    .book-loader-pages {
+      position: absolute;
+      inset: 0 6px 6px 6px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #fdfcf8;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid #e0dbd0;
+    }
+    .book-page-static {
+      padding: 11px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: linear-gradient(90deg, #f5f2ea 0%, #ffffff 82%, #e6e0d2 100%);
+    }
+    .book-page-static.right {
+      background: linear-gradient(270deg, #f5f2ea 0%, #ffffff 82%, #e6e0d2 100%);
+    }
+    .line-mock {
+      height: 4px;
+      border-radius: 2px;
+      background: #d8d2c5;
+    }
+    .line-mock.short { width: 62%; }
+    .book-leaf {
+      position: absolute;
       top: 0;
-      bottom: 0;
-      width: 2px;
-      background: var(--green);
-    }
-    .page-flap {
-      background: var(--green-soft);
-      animation: flipPage 1.1s ease-in-out infinite alternate;
+      bottom: 6px;
+      left: 50%;
+      width: calc(50% - 6px);
       transform-origin: left center;
+      transform-style: preserve-3d;
+      background: #ffffff;
+      border: 1px solid #e0dbd0;
+      border-left: none;
+      border-radius: 0 4px 4px 0;
+      padding: 11px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: -2px 0 8px rgba(0,0,0,0.06);
+      animation: leafSweep 1.6s ease-in-out infinite;
     }
-    @keyframes flipPage {
-      from { transform: rotateY(0deg); }
-      to { transform: rotateY(-65deg); }
+    .book-leaf.d2 { animation-delay: 0.53s; }
+    .book-leaf.d3 { animation-delay: 1.06s; }
+    @keyframes leafSweep {
+      0% { transform: rotateY(0deg); }
+      45% { transform: rotateY(-165deg); }
+      55% { transform: rotateY(-165deg); }
+      100% { transform: rotateY(0deg); }
     }
+
     .step-list { list-style: none; padding: 0; margin: 14px 0; }
     .step-item {
       display: flex;
@@ -273,10 +391,10 @@
     .cover-box { width: 104px; flex-shrink: 0; text-align: center; }
     .cover-thumb {
       width: 104px;
-      aspect-ratio: 2/3;
+      aspect-ratio: 512 / 800;
       border-radius: 6px;
-      border: 1px solid var(--border);
-      object-fit: cover;
+      border: 1px solid rgba(0,0,0,0.08);
+      overflow: hidden;
       background: repeating-linear-gradient(
         -45deg,
         #f2f1ed,
@@ -287,21 +405,37 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 700;
       color: var(--muted);
+      box-shadow: 0 4px 10px rgba(18, 36, 28, 0.12);
+    }
+    .cover-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
     .cover-swap-btn {
       margin-top: 8px;
       width: 100%;
-      padding: 6px 8px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: #fff;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--green);
+      background: #ffffff;
+      color: var(--green);
+      font-family: inherit;
       font-size: 0.8rem;
       font-weight: 700;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s ease;
     }
+    .cover-swap-btn:hover { background: var(--green-soft); }
+
     .book-meta { flex: 1; min-width: 0; }
     .book-meta h3 { margin: 0 0 2px; font-size: 1.05rem; }
     .book-author { font-size: 0.88rem; color: var(--muted); margin-bottom: 10px; }
@@ -322,7 +456,8 @@
       border-bottom: 1.5px solid var(--border);
       margin: 12px 0;
       background: #fff;
-      border-radius: 8px 8px 0 0;
+      border-radius: 10px 10px 0 0;
+      overflow: hidden;
     }
     .tab-btn {
       padding: 10px 6px;
@@ -377,57 +512,67 @@
     .ch-num { color: var(--muted); width: 28px; font-variant-numeric: tabular-nums; }
 
     /* Cover studio */
-    .cover-preview-wrap { display: flex; justify-content: center; margin-bottom: 12px; }
-    .cover-preview-wrap canvas {
-      width: 190px;
-      aspect-ratio: 2/3;
+    .cover-preview-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+    .cover-canvas-frame {
+      width: 212px;
+      aspect-ratio: 512 / 800;
       border-radius: 6px;
-      border: 1px solid var(--border);
-      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+      overflow: hidden;
+      border: 1px solid rgba(0,0,0,0.08);
+      box-shadow: 0 10px 24px rgba(18, 36, 28, 0.16);
+      background: #e9e6de;
+      line-height: 0;
+    }
+    .cover-canvas-frame canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
     }
     .tpl-strip {
       display: flex;
       gap: 8px;
       overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 12px;
+      padding: 2px 2px 8px;
+      margin-bottom: 14px;
+      scrollbar-width: thin;
     }
     .tpl-tile {
-      width: 54px;
-      height: 82px;
+      width: 52px;
+      height: 81px;
       flex-shrink: 0;
-      border-radius: 5px;
+      padding: 0;
+      border-radius: 6px;
       border: 2px solid transparent;
       overflow: hidden;
       cursor: pointer;
-      background: #e9e6de;
+      background: #f0eee8;
       display: grid;
       place-items: center;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
+      line-height: 1.25;
       text-align: center;
       font-weight: 700;
+      color: var(--green);
     }
-    .tpl-tile.active { border-color: var(--red-awning); }
-    .tpl-tile img { width: 100%; height: 100%; object-fit: cover; }
-    .seg-group {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      overflow: hidden;
-      margin-bottom: 10px;
+    .tpl-tile.upload-tile {
+      border: 1.5px dashed #9fb0a3;
+      background: #f5f8f6;
+      padding: 4px;
     }
-    .seg-group.two { grid-template-columns: repeat(2, 1fr); }
-    .seg-btn {
-      padding: 8px 6px;
-      border: none;
-      background: #fff;
-      font-family: inherit;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
+    .tpl-tile.active {
+      border-color: var(--red-awning);
+      box-shadow: 0 0 0 2px rgba(184, 51, 42, 0.18);
     }
-    .seg-btn.active { background: var(--green); color: #fff; }
+    .tpl-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
 
     /* Log terminal */
     .log-box {
@@ -541,14 +686,15 @@
     <main class="content">
       <!-- 1. HOME -->
       <section id="viewHome">
-        <div class="card">
+        <div class="home-hero">
+          <h2>Bạn muốn đóng cuốn nào?</h2>
+          <p>Điền phiếu, tiệm sẽ lấy bìa, tên truyện, tác giả và mục lục cho bạn.</p>
+        </div>
+
+        <div class="receipt-card">
           <div class="receipt-head">
             <span>PHIẾU LẤY TRUYỆN</span>
             <span class="receipt-no">SỐ 0127</span>
-          </div>
-          <div class="home-hero">
-            <h2>Bạn muốn đóng cuốn nào?</h2>
-            <p>Điền phiếu, tiệm sẽ lấy bìa, tên truyện, tác giả và mục lục cho bạn</p>
           </div>
           <form id="homeForm">
             <label class="field-label" for="urlInput">Link truyện</label>
@@ -556,23 +702,20 @@
               <input id="urlInput" type="url" required placeholder="https://..." autocomplete="off" />
               <button id="pasteBtn" type="button" class="btn-secondary">Dán</button>
             </div>
-            <div class="chips">
-              <button type="button" class="chip active">Truyện có bìa</button>
-              <button type="button" class="chip">Truyện chưa có bìa</button>
-              <button type="button" class="chip">Link lỗi</button>
-              <button type="button" class="chip">Mạng chập chờn</button>
-            </div>
             <button id="fetchBtn" type="submit" class="btn btn-primary">Lấy sách</button>
           </form>
         </div>
 
-        <div class="card">
-          <strong>Trên kệ</strong>
-          <p style="margin:4px 0 0;font-size:0.8rem;color:var(--muted)">Bốn mẫu mực in để bạn thử trên kệ trước khi chọn hoặc đổi diện.</p>
-          <div class="shelf-grid">
-            <div class="shelf-item" data-tpl="0"><img src="/covers/vintage-butterfly.png" alt="Mẫu 1" onerror="this.style.display='none'" /></div>
-            <div class="shelf-item" data-tpl="1"><img src="/covers/frame-books.png" alt="Mẫu 2" onerror="this.style.display='none'" /></div>
-            <div class="shelf-item" data-tpl="2"><img src="/covers/mirror-rabbits.png" alt="Mẫu 3" onerror="this.style.display='none'" /></div>
+        <div class="shelf-section">
+          <h3 class="shelf-title">Trên kệ</h3>
+          <p class="shelf-sub">Chọn nhanh một mẫu bìa có sẵn của tiệm</p>
+          <div class="shelf-stage">
+            <div class="shelf-grid">
+              <div class="shelf-item" data-tpl="0"><img src="/covers/vintage-butterfly.png" alt="Bướm cổ điển" onerror="this.style.display='none'" /></div>
+              <div class="shelf-item" data-tpl="1"><img src="/covers/frame-books.png" alt="Khung sách" onerror="this.style.display='none'" /></div>
+              <div class="shelf-item" data-tpl="2"><img src="/covers/mirror-rabbits.png" alt="Thỏ gương" onerror="this.style.display='none'" /></div>
+            </div>
+            <div class="shelf-plank"></div>
           </div>
         </div>
       </section>
@@ -580,9 +723,40 @@
       <!-- 2. LOADING FETCH -->
       <section id="viewLoading" class="hidden">
         <div class="card" style="text-align:center">
-          <div class="book-loader"><div class="page-flap"></div></div>
-          <h3 id="loadingTitle" style="margin:0 0 6px">Đang lấy link truyện...</h3>
-          <p id="loadingUrl" style="margin:0 0 12px;font-size:0.82rem;color:var(--muted);word-break:break-all"></p>
+          <div class="book-loader" aria-hidden="true">
+            <div class="book-loader-cover"></div>
+            <div class="book-loader-spine"></div>
+            <div class="book-loader-pages">
+              <div class="book-page-static">
+                <div class="line-mock"></div>
+                <div class="line-mock short"></div>
+                <div class="line-mock"></div>
+                <div class="line-mock short"></div>
+              </div>
+              <div class="book-page-static right">
+                <div class="line-mock short"></div>
+                <div class="line-mock"></div>
+                <div class="line-mock"></div>
+                <div class="line-mock short"></div>
+              </div>
+            </div>
+            <div class="book-leaf">
+              <div class="line-mock"></div>
+              <div class="line-mock short"></div>
+              <div class="line-mock"></div>
+            </div>
+            <div class="book-leaf d2">
+              <div class="line-mock short"></div>
+              <div class="line-mock"></div>
+              <div class="line-mock"></div>
+            </div>
+            <div class="book-leaf d3">
+              <div class="line-mock"></div>
+              <div class="line-mock"></div>
+              <div class="line-mock short"></div>
+            </div>
+          </div>
+          <h3 id="loadingTitle" style="margin:0 0 10px">Đang lấy link truyện...</h3>
           <ul class="step-list" style="text-align:left">
             <li class="step-item"><span>Bìa sách</span><span id="stepCover" class="step-state active">Đang kết nối</span></li>
             <li class="step-item"><span>Tên truyện và tác giả</span><span id="stepMeta" class="step-state">Chờ</span></li>
@@ -664,10 +838,12 @@
           <div id="chapterList" class="ch-list"></div>
         </div>
 
-        <!-- Tab Bìa -->
+        <!-- Tab Bìa (chỉ giữ tên truyện, tác giả, mẫu có sẵn & ảnh của bạn) -->
         <div id="tabCover" class="card hidden">
           <div class="cover-preview-wrap">
-            <canvas id="coverCanvas" width="512" height="768"></canvas>
+            <div class="cover-canvas-frame">
+              <canvas id="coverCanvas" width="512" height="800"></canvas>
+            </div>
           </div>
           <div id="templateStrip" class="tpl-strip"></div>
           <input id="uploadCoverInput" type="file" accept="image/*" class="hidden" />
@@ -676,27 +852,7 @@
           <input id="coverTitleInput" type="text" style="margin-bottom:10px" />
 
           <label class="field-label" for="coverAuthorInput">Tác giả trên bìa</label>
-          <input id="coverAuthorInput" type="text" style="margin-bottom:12px" />
-
-          <label class="field-label">Kiểu chữ</label>
-          <div class="seg-group" id="fontSeg">
-            <button type="button" class="seg-btn active" data-font="classic">Cổ điển</button>
-            <button type="button" class="seg-btn" data-font="print">Sách in</button>
-            <button type="button" class="seg-btn" data-font="script">Viết tay</button>
-          </div>
-
-          <label class="field-label">Vị trí chữ</label>
-          <div class="seg-group" id="posSeg">
-            <button type="button" class="seg-btn active" data-pos="top">Trên</button>
-            <button type="button" class="seg-btn" data-pos="center">Giữa</button>
-            <button type="button" class="seg-btn" data-pos="bottom">Dưới</button>
-          </div>
-
-          <label class="field-label">Màu chữ</label>
-          <div class="seg-group two" id="colorSeg">
-            <button type="button" class="seg-btn active" data-color="light">Sáng</button>
-            <button type="button" class="seg-btn" data-color="dark">Tối</button>
-          </div>
+          <input id="coverAuthorInput" type="text" />
         </div>
 
         <!-- Tab Văn án -->
@@ -911,12 +1067,9 @@
       preview: null,
       chapters: [],
       selected: new Set(),
-      coverMode: 'real', // 'real' | 'template' | 'upload'
+      coverMode: 'real',
       templateIdx: 0,
       uploadedDataUrl: '',
-      fontStyle: 'classic',
-      textPos: 'top',
-      textColor: 'light',
       pollTimer: null,
       fetchController: null,
       lastBlob: null,
@@ -961,57 +1114,190 @@
       el.className = 'step-state ' + (cls || '');
     }
 
-    function renderCoverPreview() {
+    function wrapCanvasLines(ctx, text, maxWidth) {
+      const words = String(text || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+      if (!words.length) return [''];
+      const lines = [];
+      let cur = '';
+      for (const w of words) {
+        const next = cur ? cur + ' ' + w : w;
+        if (ctx.measureText(next).width > maxWidth && cur) {
+          lines.push(cur);
+          cur = w;
+        } else {
+          cur = next;
+        }
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    }
+
+    async function ensureFontsLoadedForTemplate(tpl, title, author) {
+      if (!document.fonts || typeof document.fonts.load !== 'function') return;
+      const sample = (String(title || '') + ' ' + String(author || '') + ' ăâêôơưĂÂÊÔƠƯáàảãạ').slice(0, 60);
+      const tasks = [
+        document.fonts.load('700 40px ' + tpl.title.fontFamily, sample),
+        document.fonts.load('600 22px ' + tpl.author.fontFamily, sample),
+      ];
+      if (tpl.title.italic) tasks.push(document.fonts.load('italic 700 40px ' + tpl.title.fontFamily, sample));
+      if (tpl.author.italic) tasks.push(document.fonts.load('italic 600 22px ' + tpl.author.fontFamily, sample));
+      await Promise.allSettled(tasks);
+      if (document.fonts.ready) await document.fonts.ready;
+    }
+
+    function syncCoverThumbs(dataUrl) {
+      ['headerCover', 'confirmCover', 'doneCover'].forEach((id) => {
+        const box = $(id);
+        box.innerHTML = `<img src="${dataUrl}" alt="Bìa" />`;
+      });
+    }
+
+    async function renderCoverPreview() {
       const canvas = $('coverCanvas');
       const ctx = canvas.getContext('2d');
-      const title = ($('coverTitleInput').value || state.preview?.bookTitle || 'Tên truyện').trim();
-      const author = ($('coverAuthorInput').value || state.preview?.author || '').trim();
+      const rawTitle = ($('coverTitleInput').value || state.preview?.bookTitle || 'Tên truyện').normalize('NFC').trim();
+      const rawAuthor = ($('coverAuthorInput').value || state.preview?.author || '').normalize('NFC').trim();
+      const author = rawAuthor === 'Không rõ' ? '' : rawAuthor;
 
-      const drawOverlay = () => {
-        const fontMap = {
-          classic: '"Playfair Display", "Cormorant Garamond", Georgia, serif',
-          print: '"Lora", "Be Vietnam Pro", serif',
-          script: '"Caveat", cursive',
-        };
-        const fill = state.textColor === 'light' ? '#ffffff' : '#1b201d';
-        ctx.fillStyle = state.textColor === 'light' ? 'rgba(0,0,0,0.28)' : 'rgba(255,255,255,0.22)';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const drawWithTemplate = async (tpl) => {
+        await ensureFontsLoadedForTemplate(tpl, rawTitle, author);
+        const tCfg = tpl.title;
+        const titleText = tCfg.uppercase ? rawTitle.toLocaleUpperCase('vi-VN') : rawTitle;
+        const boxTop = canvas.height * tCfg.topRatio;
+        const boxBottom = canvas.height * tCfg.bottomRatio;
+        const boxHeight = boxBottom - boxTop;
+        const maxWidth = canvas.width * tCfg.maxWidthRatio;
+        const titleStylePrefix = (tCfg.italic ? 'italic ' : '') + '700 ';
+        const hardMinSize = Math.max(16, (tCfg.minSize || 22) - 8);
+        const allowedMaxLines = Math.max(tCfg.maxLines || 2, 4);
+        const lineHeightRatio = 1.2;
 
-        const yMap = { top: 150, center: 380, bottom: 610 };
-        const y = yMap[state.textPos] || 150;
-        ctx.textAlign = 'center';
-        ctx.fillStyle = fill;
-        ctx.font = '700 44px ' + (fontMap[state.fontStyle] || fontMap.classic);
-        ctx.fillText(title.slice(0, 26), canvas.width / 2, y);
-        if (author) {
-          ctx.font = '600 28px ' + (fontMap[state.fontStyle] || fontMap.classic);
-          ctx.fillText(author.slice(0, 32), canvas.width / 2, y + 54);
+        let fontSize = tCfg.baseSize;
+        let lines = [];
+        let fitted = false;
+
+        for (let size = tCfg.baseSize; size >= tCfg.minSize; size -= 2) {
+          ctx.font = titleStylePrefix + size + 'px ' + tCfg.fontFamily;
+          const candidate = wrapCanvasLines(ctx, titleText, maxWidth);
+          if (candidate.length <= tCfg.maxLines && candidate.length * Math.round(size * lineHeightRatio) <= boxHeight) {
+            fontSize = size;
+            lines = candidate;
+            fitted = true;
+            break;
+          }
+        }
+        if (!fitted) {
+          for (let size = tCfg.minSize - 2; size >= hardMinSize; size -= 1) {
+            ctx.font = titleStylePrefix + size + 'px ' + tCfg.fontFamily;
+            const candidate = wrapCanvasLines(ctx, titleText, maxWidth);
+            if (candidate.length <= allowedMaxLines && candidate.length * Math.round(size * lineHeightRatio) <= boxHeight * 1.15) {
+              fontSize = size;
+              lines = candidate;
+              fitted = true;
+              break;
+            }
+          }
+        }
+        if (!fitted) {
+          fontSize = hardMinSize;
+          ctx.font = titleStylePrefix + fontSize + 'px ' + tCfg.fontFamily;
+          lines = wrapCanvasLines(ctx, titleText, maxWidth).slice(0, allowedMaxLines);
         }
 
-        const dataUrl = canvas.toDataURL('image/png');
-        ['headerCover', 'confirmCover', 'doneCover'].forEach((id) => {
-          const box = $(id);
-          box.innerHTML = `<img src="${dataUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:6px" alt="Bìa" />`;
+        ctx.save();
+        ctx.font = titleStylePrefix + fontSize + 'px ' + tCfg.fontFamily;
+        ctx.fillStyle = tCfg.color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        if (tCfg.shadow && tCfg.shadow !== 'none') {
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+          ctx.shadowBlur = 8;
+          ctx.shadowOffsetY = 2;
+        }
+        const lineHeight = Math.round(fontSize * lineHeightRatio);
+        const centerX = canvas.width * (tCfg.centerXRatio ?? 0.5);
+        const centerY = boxTop + boxHeight / 2;
+        const startY = centerY - ((lines.length - 1) * lineHeight) / 2;
+        lines.forEach((line, idx) => {
+          const y = startY + idx * lineHeight;
+          if (tCfg.strokeColor && tCfg.strokeWidth) {
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = tCfg.strokeColor;
+            ctx.lineWidth = tCfg.strokeWidth;
+            ctx.strokeText(line, centerX, y);
+          }
+          ctx.fillText(line, centerX, y);
         });
+        ctx.restore();
+
+        if (author) {
+          const aCfg = tpl.author;
+          const authorText = aCfg.uppercase ? author.toLocaleUpperCase('vi-VN') : author;
+          const aMaxW = canvas.width * aCfg.maxWidthRatio;
+          const authorStylePrefix = (aCfg.italic ? 'italic ' : '') + '600 ';
+          let aSize = aCfg.size;
+          ctx.font = authorStylePrefix + aSize + 'px ' + aCfg.fontFamily;
+          while (aSize > 16 && ctx.measureText(authorText).width > aMaxW) {
+            aSize -= 1;
+            ctx.font = authorStylePrefix + aSize + 'px ' + aCfg.fontFamily;
+          }
+          ctx.save();
+          ctx.font = authorStylePrefix + aSize + 'px ' + aCfg.fontFamily;
+          ctx.fillStyle = aCfg.color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const ax = canvas.width * (aCfg.centerXRatio ?? 0.5);
+          const ay = canvas.height * aCfg.yRatio;
+          if (aCfg.strokeColor && aCfg.strokeWidth) {
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = aCfg.strokeColor;
+            ctx.lineWidth = aCfg.strokeWidth;
+            ctx.strokeText(authorText, ax, ay);
+          }
+          ctx.fillText(authorText, ax, ay);
+          ctx.restore();
+        }
       };
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+
       if (state.coverMode === 'upload' && state.uploadedDataUrl) {
         const img = new Image();
-        img.onload = () => { ctx.drawImage(img, 0, 0, canvas.width, canvas.height); drawOverlay(); };
+        img.onload = () => {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          syncCoverThumbs(canvas.toDataURL('image/png'));
+        };
         img.src = state.uploadedDataUrl;
       } else if (state.coverMode === 'real' && state.preview?.hasRealCover && state.preview?.coverUrl) {
         const img = new Image();
         img.crossOrigin = 'anonymous';
-        img.onload = () => { ctx.drawImage(img, 0, 0, canvas.width, canvas.height); drawOverlay(); };
-        img.onerror = () => { ctx.fillStyle = '#1d4d3b'; ctx.fillRect(0, 0, canvas.width, canvas.height); drawOverlay(); };
+        img.onload = () => {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          syncCoverThumbs(canvas.toDataURL('image/png'));
+        };
+        img.onerror = async () => {
+          const tpl = TEMPLATES[state.templateIdx] || TEMPLATES[0];
+          ctx.fillStyle = '#1d4d3b';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await drawWithTemplate(tpl);
+          syncCoverThumbs(canvas.toDataURL('image/png'));
+        };
         img.src = state.preview.coverUrl;
       } else {
         const tpl = TEMPLATES[state.templateIdx] || TEMPLATES[0];
         const img = new Image();
         img.crossOrigin = 'anonymous';
-        img.onload = () => { ctx.drawImage(img, 0, 0, canvas.width, canvas.height); drawOverlay(); };
-        img.onerror = () => { ctx.fillStyle = '#1d4d3b'; ctx.fillRect(0, 0, canvas.width, canvas.height); drawOverlay(); };
+        img.onload = async () => {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          await drawWithTemplate(tpl);
+          syncCoverThumbs(canvas.toDataURL('image/png'));
+        };
+        img.onerror = async () => {
+          ctx.fillStyle = tpl.id === 'dark-floral' ? '#171717' : '#e6efe9';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await drawWithTemplate(tpl);
+          syncCoverThumbs(canvas.toDataURL('image/png'));
+        };
         img.src = tpl.src;
       }
     }
@@ -1023,6 +1309,7 @@
         const tile = document.createElement('button');
         tile.type = 'button';
         tile.className = 'tpl-tile' + (state.coverMode === 'template' && state.templateIdx === idx ? ' active' : '');
+        tile.title = tpl.label;
         tile.innerHTML = `<img src="${tpl.src}" alt="${tpl.label}" onerror="this.parentElement.textContent='${tpl.label}'" />`;
         tile.onclick = () => {
           state.coverMode = 'template';
@@ -1034,8 +1321,8 @@
       });
       const up = document.createElement('button');
       up.type = 'button';
-      up.className = 'tpl-tile' + (state.coverMode === 'upload' ? ' active' : '');
-      up.textContent = 'Ảnh của bạn';
+      up.className = 'tpl-tile upload-tile' + (state.coverMode === 'upload' ? ' active' : '');
+      up.textContent = '+ Ảnh của bạn';
       up.onclick = () => $('uploadCoverInput').click();
       strip.appendChild(up);
     }
@@ -1073,7 +1360,6 @@
     async function fetchPreview(url) {
       state.url = url;
       showView('loading');
-      $('loadingUrl').textContent = url;
       setStep('stepCover', 'Đang kết nối', 'active');
       setStep('stepMeta', 'Chờ', '');
       setStep('stepToc', 'Chờ', '');
@@ -1247,6 +1533,21 @@
     $('pasteBtn').onclick = async () => {
       try { $('urlInput').value = (await navigator.clipboard.readText()).trim(); } catch {}
     };
+    document.querySelectorAll('.shelf-item').forEach((item) => {
+      item.onclick = () => {
+        const idx = Number(item.dataset.tpl || 0);
+        state.templateIdx = idx;
+        state.coverMode = 'template';
+        if (!state.preview) {
+          state.preview = { bookTitle: 'Tên truyện', author: '', hasRealCover: false };
+          $('coverTitleInput').value = '';
+          $('coverAuthorInput').value = '';
+        }
+        renderTemplateStrip();
+        renderCoverPreview();
+        $('urlInput').focus();
+      };
+    });
     $('backBtn').onclick = () => { clearTimeout(state.pollTimer); showView('home'); };
     $('cancelFetchBtn').onclick = () => state.fetchController?.abort();
     $('retryFetchBtn').onclick = () => fetchPreview(state.url);
@@ -1289,21 +1590,6 @@
     ['coverTitleInput', 'coverAuthorInput'].forEach((id) => {
       $(id).oninput = renderCoverPreview;
     });
-    $('fontSeg').onclick = (e) => {
-      const b = e.target.closest('.seg-btn'); if (!b) return;
-      $('fontSeg').querySelectorAll('.seg-btn').forEach((x) => x.classList.remove('active'));
-      b.classList.add('active'); state.fontStyle = b.dataset.font; renderCoverPreview();
-    };
-    $('posSeg').onclick = (e) => {
-      const b = e.target.closest('.seg-btn'); if (!b) return;
-      $('posSeg').querySelectorAll('.seg-btn').forEach((x) => x.classList.remove('active'));
-      b.classList.add('active'); state.textPos = b.dataset.pos; renderCoverPreview();
-    };
-    $('colorSeg').onclick = (e) => {
-      const b = e.target.closest('.seg-btn'); if (!b) return;
-      $('colorSeg').querySelectorAll('.seg-btn').forEach((x) => x.classList.remove('active'));
-      b.classList.add('active'); state.textColor = b.dataset.color; renderCoverPreview();
-    };
 
     $('chSearch').oninput = renderChapters;
     $('selectAllBtn').onclick = () => { state.selected = new Set(state.chapters.map((_, i) => i)); renderChapters(); };
