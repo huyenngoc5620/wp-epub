@@ -1365,10 +1365,6 @@
       let sel = total;
       if (jobChapters.length) {
         sel = selectedChapterIndices.size;
-      } else if (activePreset === 'range') {
-        const start = Math.max(1, Math.min(total, parseInt(rangeStartInput.value, 10) || 1));
-        const end = Math.max(start, Math.min(total, parseInt(rangeEndInput.value, 10) || total));
-        sel = end - start + 1;
       }
       selectedChapterCount.textContent = String(sel);
 
@@ -1425,14 +1421,8 @@
       if (!total) return;
 
       chapterBox.classList.remove('hidden');
-      rangeStartInput.max = String(total);
-      rangeEndInput.max = String(total);
 
       if (!chapters.length) {
-        if (!jobChapters.length && activePreset === 'all') {
-          rangeStartInput.value = '1';
-          rangeEndInput.value = String(total);
-        }
         updateChapterSummaryText();
         return;
       }
@@ -1446,8 +1436,6 @@
           url: c.url || prevMap.get(c.index) || '',
         }));
         selectedChapterIndices = new Set(chapters.map((c) => c.index));
-        rangeStartInput.value = '1';
-        rangeEndInput.value = String(chapters.length);
         activePreset = 'all';
         renderChapterListUI();
       }
@@ -1467,23 +1455,6 @@
       const total = getEffectiveTotalChapters();
       if (!total) return null;
 
-      if (!chapterRangeRow.classList.contains('hidden')) {
-        const start = Math.max(1, Math.min(total, parseInt(rangeStartInput.value, 10) || 1));
-        const end = Math.max(start, Math.min(total, parseInt(rangeEndInput.value, 10) || total));
-        if (!(start === 1 && end === total)) {
-          const indices = [];
-          for (let i = start - 1; i < end; i++) indices.push(i);
-          return {
-            selectedChapterIndices: indices,
-            selectedChapters: indices.map((i) => i + 1),
-            selectedChapterUrls: jobChapters.length
-              ? indices.map((i) => jobChapters[i]?.url).filter(Boolean)
-              : [],
-            chapterRange: { start, end },
-          };
-        }
-      }
-
       if (jobChapters.length) {
         const indices = Array.from(selectedChapterIndices)
           .filter((i) => i >= 0 && i < jobChapters.length)
@@ -1493,20 +1464,6 @@
           selectedChapterIndices: indices,
           selectedChapters: indices.map((i) => i + 1),
           selectedChapterUrls: indices.map((i) => jobChapters[i]?.url).filter(Boolean),
-        };
-      }
-
-      if (activePreset === 'range') {
-        const start = Math.max(1, Math.min(total, parseInt(rangeStartInput.value, 10) || 1));
-        const end = Math.max(start, Math.min(total, parseInt(rangeEndInput.value, 10) || total));
-        if (start === 1 && end === total) return null;
-        const indices = [];
-        for (let i = start - 1; i < end; i++) indices.push(i);
-        return {
-          selectedChapterIndices: indices,
-          selectedChapters: indices.map((i) => i + 1),
-          selectedChapterUrls: [],
-          chapterRange: { start, end },
         };
       }
 
@@ -2257,7 +2214,7 @@
           status: 'preview',
           completedChapters: 0,
           totalChapters: (data.chapters && data.chapters.length) || data.totalChapters || 0,
-          message: 'Đã lấy thông tin',
+          message: 'Đã lấy thông tin — hãy chỉnh sửa & chọn chương rồi bấm Tải',
           epubReady: false,
         }, data));
 

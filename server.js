@@ -1267,7 +1267,7 @@ async function runPreviewJob(job) {
     }
 
     job.status = 'preview';
-    job.message = 'Đã lấy thông tin';
+    job.message = 'Đã lấy thông tin — hãy chỉnh sửa & chọn chương rồi bấm Tải';
     addLog(job, `Mục lục sẵn sàng: "${job.bookTitle}" (${job.totalChapters} chương).`);
   } catch (err) {
     job.passwordPrompt = null;
