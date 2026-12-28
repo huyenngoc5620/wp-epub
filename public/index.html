@@ -10,9 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Caveat:wght@600;700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Dancing+Script:wght@600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Mali:wght@500;600;700&family=Montserrat:wght@500;600;700&family=Noto+Serif:ital,wght@0,600;0,700;1,700&family=Nunito:wght@600;700;800&family=Oswald:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Quicksand:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-outer: #d3ddd5;
+      --bg-outer: #d6e0d8;
       --bg-sheet: #dce5de;
-      --bg-info: #e3eae4;
       --card: #ffffff;
       --green: #1d4d3b;
       --green-dark: #14382b;
@@ -20,10 +19,9 @@
       --red-awning: #b8332a;
       --wood: #7c4a27;
       --wood-dark: #5e361b;
-      --text: #1c2922;
-      --muted: #5a6760;
-      --label-muted: #68756e;
-      --border: #cfd8d1;
+      --text: #222624;
+      --muted: #5e6661;
+      --border: #d7dbd6;
       --err: #b8332a;
       --ok: #1d4d3b;
       --warn-bg: #fff8eb;
@@ -31,7 +29,7 @@
       --warn-text: #7c510a;
       --radius: 12px;
       --shadow: 0 12px 32px rgba(18, 36, 28, 0.12);
-      --shadow-card: 0 4px 16px rgba(18, 36, 28, 0.05);
+      --shadow-card: 0 4px 16px rgba(18, 36, 28, 0.06);
     }
 
     * { box-sizing: border-box; }
@@ -85,19 +83,19 @@
       font-size: 1rem;
     }
     .back-btn.hidden { visibility: hidden; pointer-events: none; }
-    .topbar-title { margin: 0; font-size: 1.08rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
-    .topbar-sub { margin: 2px 0 0; font-size: 0.77rem; color: rgba(255,255,255,0.78); }
+    .topbar-title { margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.2; }
+    .topbar-sub { margin: 2px 0 0; font-size: 0.76rem; opacity: 0.85; }
 
     /* Awning stripe */
     .awning {
       height: 16px;
       background:
         radial-gradient(circle at 14px 0, var(--red-awning) 13px, transparent 13.5px) 0 0 / 28px 16px repeat-x,
-        var(--bg-info);
+        var(--bg-sheet);
     }
 
     .content {
-      padding: 14px 16px 24px;
+      padding: 16px 16px 24px;
       flex: 1;
     }
 
@@ -110,7 +108,7 @@
       box-shadow: var(--shadow-card);
     }
 
-    /* Home hero */
+    /* Home hero OUTSIDE receipt card */
     .home-hero {
       text-align: left;
       margin: 2px 0 16px;
@@ -131,7 +129,7 @@
       line-height: 1.48;
     }
 
-    /* Receipt card */
+    /* Receipt card with scalloped top & bottom edge */
     .receipt-card {
       background: #ffffff;
       border-left: 1px solid #d5dbd6;
@@ -169,16 +167,16 @@
       border-bottom: 1.5px solid #2b332f;
       padding-bottom: 10px;
       margin-bottom: 14px;
-      font-size: 0.8rem;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      color: #26312b;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--muted);
     }
     .receipt-no { color: var(--red-awning); font-variant-numeric: tabular-nums; }
 
     label.field-label {
       display: block;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: 700;
       margin-bottom: 6px;
       color: var(--text);
@@ -231,39 +229,43 @@
       border: 1.5px solid var(--border);
       margin-top: 8px;
     }
-    .btn-link-muted {
-      display: block;
-      width: 100%;
-      margin-top: 10px;
-      padding: 6px;
-      border: none;
-      background: transparent;
-      color: #2b3831;
-      font-family: inherit;
-      font-size: 0.88rem;
-      font-weight: 600;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      cursor: pointer;
-    }
     .btn-danger-outline {
       background: #fff;
       color: var(--err);
-      border: 1.5px solid #d99b96;
+      border: 1.5px solid #e6b5b2;
     }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    /* Bookshelf */
+    /* Bookshelf section with wooden plank */
     .shelf-section {
       background: rgba(255, 255, 255, 0.55);
       border: 1px solid rgba(29, 77, 59, 0.12);
       border-radius: 14px;
       padding: 14px 12px 12px;
     }
-    .shelf-title { margin: 0 0 4px; font-size: 1.12rem; font-weight: 800; color: #1f2e27; }
-    .shelf-sub { margin: 0 0 12px; font-size: 0.8rem; color: #4f5b55; }
-    .shelf-stage { position: relative; padding-bottom: 10px; }
-    .shelf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0 6px; position: relative; z-index: 2; }
+    .shelf-title {
+      margin: 0 0 4px;
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: #1f2e27;
+    }
+    .shelf-sub {
+      margin: 0 0 12px;
+      font-size: 0.8rem;
+      color: #4f5b55;
+    }
+    .shelf-stage {
+      position: relative;
+      padding-bottom: 10px;
+    }
+    .shelf-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      padding: 0 6px;
+      position: relative;
+      z-index: 2;
+    }
     .shelf-item {
       aspect-ratio: 512 / 800;
       border-radius: 6px;
@@ -272,7 +274,9 @@
       background: #e9e6de;
       cursor: pointer;
       box-shadow: 0 6px 12px rgba(18, 36, 28, 0.18);
+      transition: transform 0.15s ease;
     }
+    .shelf-item:hover { transform: translateY(-2px); }
     .shelf-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .shelf-plank {
       height: 12px;
@@ -284,7 +288,7 @@
       z-index: 1;
     }
 
-    /* Animated open book loader */
+    /* Animated open book loader (smooth open/close flip) */
     .book-loader {
       width: 132px;
       height: 86px;
@@ -329,7 +333,11 @@
     .book-page-static.right {
       background: linear-gradient(270deg, #f5f2ea 0%, #ffffff 82%, #e6e0d2 100%);
     }
-    .line-mock { height: 4px; border-radius: 2px; background: #d8d2c5; }
+    .line-mock {
+      height: 4px;
+      border-radius: 2px;
+      background: #d8d2c5;
+    }
     .line-mock.short { width: 62%; }
     .book-leaf {
       position: absolute;
@@ -372,23 +380,17 @@
     .step-state.done { color: var(--ok); }
     .step-state.active { color: var(--red-awning); }
 
-    /* Workspace info block (matches design: soft sage tint, crisp divider under author) */
-    .info-block {
-      background: var(--bg-info);
-      margin: -14px -16px 0;
-      padding: 12px 16px 16px;
-      border-bottom: 1px solid var(--border);
-    }
+    /* Book summary header */
     .status-banner {
       font-size: 0.84rem;
-      font-weight: 600;
-      color: #4f5f56;
+      font-weight: 700;
+      color: var(--green);
       margin-bottom: 10px;
     }
     .book-summary { display: flex; gap: 14px; align-items: flex-start; }
-    .cover-box { width: 102px; flex-shrink: 0; text-align: center; }
+    .cover-box { width: 104px; flex-shrink: 0; text-align: center; }
     .cover-thumb {
-      width: 102px;
+      width: 104px;
       aspect-ratio: 512 / 800;
       border-radius: 6px;
       border: 1px solid rgba(0,0,0,0.08);
@@ -406,9 +408,14 @@
       font-size: 0.8rem;
       font-weight: 700;
       color: var(--muted);
-      box-shadow: 0 5px 12px rgba(18, 36, 28, 0.16);
+      box-shadow: 0 4px 10px rgba(18, 36, 28, 0.12);
     }
-    .cover-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cover-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
     .cover-swap-btn {
       margin-top: 8px;
       width: 100%;
@@ -425,95 +432,54 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
+      transition: background 0.15s ease;
     }
     .cover-swap-btn:hover { background: var(--green-soft); }
 
     .book-meta { flex: 1; min-width: 0; }
-    .book-meta h3 {
-      margin: 0 0 3px;
-      font-size: 1.24rem;
-      font-weight: 800;
-      line-height: 1.22;
-      color: #19261f;
-      letter-spacing: -0.015em;
-    }
-    .book-author {
-      font-size: 0.94rem;
-      font-weight: 500;
-      color: #4f5e56;
-      padding-bottom: 10px;
-      margin-bottom: 8px;
-      border-bottom: 1px solid rgba(29, 77, 59, 0.18);
-    }
+    .book-meta h3 { margin: 0 0 2px; font-size: 1.05rem; }
+    .book-author { font-size: 0.88rem; color: var(--muted); margin-bottom: 10px; }
     .kv-row {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
-      gap: 12px;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       padding: 4px 0;
-      border-bottom: 1px dotted rgba(29, 77, 59, 0.14);
+      border-bottom: 1px dotted var(--border);
     }
-    .kv-row:last-child { border-bottom: none; }
-    .kv-row span:first-child { color: var(--label-muted); font-weight: 500; }
-    .kv-row span:last-child {
-      color: #1e3328;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      text-align: right;
-    }
+    .kv-row span:first-child { color: var(--muted); }
+    .kv-row span:last-child { font-weight: 700; font-variant-numeric: tabular-nums; }
 
-    /* Tabs directly on workspace background */
+    /* Tabs */
     .tabs {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      border-bottom: 1px solid var(--border);
-      margin: 0 -16px 14px;
-      padding: 0 8px;
-      background: var(--bg-sheet);
+      border-bottom: 1.5px solid var(--border);
+      margin: 12px 0;
+      background: #fff;
+      border-radius: 10px 10px 0 0;
+      overflow: hidden;
     }
     .tab-btn {
-      padding: 12px 6px;
+      padding: 10px 6px;
       border: none;
       background: transparent;
       font-family: inherit;
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: #5b6962;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
       cursor: pointer;
       border-bottom: 2.5px solid transparent;
-      margin-bottom: -1px;
     }
-    .tab-btn.active {
-      color: #17231d;
-      font-weight: 700;
-      border-bottom-color: var(--red-awning);
-    }
-
-    /* Synopsis panel matching reference image */
-    .synopsis-panel {
-      background: transparent;
-      padding: 4px 2px 12px;
-      font-size: 0.94rem;
-      line-height: 1.65;
-      color: #25302a;
-    }
-    .synopsis-tags {
-      color: #c26a50;
-      font-size: 0.84rem;
-      font-weight: 600;
-      margin-bottom: 12px;
-      line-height: 1.5;
-    }
-    .synopsis-source {
-      margin-top: 14px;
-      font-size: 0.82rem;
-      color: #6b7670;
-      word-break: break-all;
-    }
+    .tab-btn.active { color: var(--text); border-bottom-color: var(--red-awning); }
 
     .search-box { margin-bottom: 10px; }
-    .range-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.84rem; }
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.84rem;
+    }
     .range-row input { width: 72px; text-align: center; }
     .bulk-row { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 8px; }
     .bulk-row button {
@@ -543,10 +509,14 @@
     }
     .ch-row:last-child { border-bottom: none; }
     .ch-row input { accent-color: var(--green); width: 16px; height: 16px; }
-    .ch-num { color: var(--label-muted); width: 28px; font-variant-numeric: tabular-nums; }
+    .ch-num { color: var(--muted); width: 28px; font-variant-numeric: tabular-nums; }
 
     /* Cover studio */
-    .cover-preview-wrap { display: flex; justify-content: center; margin-bottom: 14px; }
+    .cover-preview-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
     .cover-canvas-frame {
       width: 212px;
       aspect-ratio: 512 / 800;
@@ -557,8 +527,19 @@
       background: #e9e6de;
       line-height: 0;
     }
-    .cover-canvas-frame canvas { width: 100%; height: 100%; display: block; }
-    .tpl-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; margin-bottom: 14px; scrollbar-width: thin; }
+    .cover-canvas-frame canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .tpl-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 2px 8px;
+      margin-bottom: 14px;
+      scrollbar-width: thin;
+    }
     .tpl-tile {
       width: 52px;
       height: 81px;
@@ -577,19 +558,31 @@
       font-weight: 700;
       color: var(--green);
     }
-    .tpl-tile.upload-tile { border: 1.5px dashed #9fb0a3; background: #f5f8f6; padding: 4px; }
-    .tpl-tile.active { border-color: var(--red-awning); box-shadow: 0 0 0 2px rgba(184, 51, 42, 0.18); }
-    .tpl-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .tpl-tile.upload-tile {
+      border: 1.5px dashed #9fb0a3;
+      background: #f5f8f6;
+      padding: 4px;
+    }
+    .tpl-tile.active {
+      border-color: var(--red-awning);
+      box-shadow: 0 0 0 2px rgba(184, 51, 42, 0.18);
+    }
+    .tpl-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
 
     /* Log terminal */
     .log-box {
-      background: #223b30;
-      color: #c8ddd1;
+      background: var(--green-dark);
+      color: #cfe3d8;
       border-radius: 8px;
       padding: 14px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.8rem;
-      line-height: 1.65;
+      line-height: 1.6;
       max-height: 300px;
       overflow: auto;
     }
@@ -602,8 +595,8 @@
       transform: translateX(-50%);
       width: 100%;
       max-width: 480px;
-      background: #ffffff;
-      border-top: 1px solid var(--border);
+      background: #fff;
+      border-top: 1.5px solid var(--border);
       padding: 10px 16px;
       display: flex;
       align-items: center;
@@ -611,8 +604,8 @@
       z-index: 35;
     }
     .sticky-count { min-width: 96px; line-height: 1.2; }
-    .sticky-count strong { display: block; font-size: 1rem; font-weight: 800; color: #19261f; font-variant-numeric: tabular-nums; }
-    .sticky-count span { font-size: 0.76rem; color: var(--label-muted); }
+    .sticky-count strong { display: block; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+    .sticky-count span { font-size: 0.75rem; color: var(--muted); }
 
     /* Error stamp */
     .stamp {
@@ -627,11 +620,11 @@
       margin: 6px 0 12px;
     }
 
-    /* Sheet / Phiếu Giao Sách */
+    /* Modal / Sheet */
     .sheet-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 19, 0.52);
+      background: rgba(15, 23, 19, 0.55);
       display: flex;
       align-items: flex-end;
       justify-content: center;
@@ -640,46 +633,32 @@
     .sheet {
       width: 100%;
       max-width: 480px;
-      background: #ffffff;
+      background: #fff;
       border-radius: 16px 16px 0 0;
-      padding: 18px 18px 24px;
+      padding: 18px 16px 26px;
       max-height: 90vh;
       overflow: auto;
-      box-shadow: 0 -10px 30px rgba(15, 23, 19, 0.18);
     }
-    .sheet-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1.5px solid #2b332f;
-      padding-bottom: 10px;
-      margin-bottom: 14px;
-      font-size: 0.82rem;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      color: #212c26;
+    .progress-bar {
+      height: 10px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0;
     }
-    .sheet-summary { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 16px; }
-    .sheet-summary .cover-thumb { width: 68px; }
-    .sheet-summary .kv-row { padding: 6px 0; border-bottom: 1px dashed #d7ddd8; font-size: 0.85rem; }
-    .sheet-summary .kv-row span:first-child { color: #68736d; }
-    .sheet-summary .kv-row span:last-child {
-      color: #1f2b24;
-      font-weight: 700;
-      max-width: 215px;
-      overflow-wrap: anywhere;
-      word-break: break-word;
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--green);
+      transition: width 0.25s ease;
     }
-    .progress-bar { height: 10px; background: #e3e8e4; border-radius: 999px; overflow: hidden; margin: 10px 0 8px; }
-    .progress-fill { height: 100%; width: 0%; background: var(--green); transition: width 0.25s ease; }
     .delivered-stamp {
       border: 2.5px solid var(--red-awning);
       color: var(--red-awning);
       font-weight: 800;
-      font-size: 0.82rem;
-      padding: 3px 9px;
-      letter-spacing: 0.06em;
-      transform: rotate(7deg);
+      font-size: 0.8rem;
+      padding: 2px 8px;
+      transform: rotate(8deg);
     }
     .pw-box {
       background: var(--warn-bg);
@@ -691,6 +670,7 @@
       font-size: 0.86rem;
     }
     .hidden { display: none !important; }
+    
   </style>
 </head>
 <body>
@@ -715,7 +695,7 @@
         <div class="receipt-card">
           <div class="receipt-head">
             <span>PHIẾU LẤY TRUYỆN</span>
-            <span class="receipt-no">SỐ 0127</span>
+            <span class="receipt-no">SỐ 0506</span>
           </div>
           <form id="homeForm">
             <label class="field-label" for="urlInput">Link truyện</label>
@@ -788,10 +768,10 @@
         </div>
       </section>
 
-      <!-- 3. ERROR -->
+      <!-- 3. ERROR / 403 / 404 -->
       <section id="viewError" class="hidden">
         <div class="card">
-          <div class="sheet-head">
+          <div class="receipt-head">
             <span>PHIẾU TRẢ LẠI</span>
             <span id="errCode" class="receipt-no">Mã 404</span>
           </div>
@@ -802,7 +782,7 @@
           </p>
           <div style="background:#f7f6f2;padding:10px 12px;border-radius:8px;font-size:0.82rem;word-break:break-all;margin-bottom:14px" id="errUrl"></div>
           <button id="retryFetchBtn" type="button" class="btn btn-primary">Thử lấy lại</button>
-          <button id="editUrlBtn" type="button" class="btn-link-muted">Sửa link</button>
+          <button id="editUrlBtn" type="button" class="btn btn-outline-full">Sửa link</button>
         </div>
       </section>
 
@@ -817,7 +797,7 @@
           </form>
         </div>
 
-        <div class="info-block">
+        <div class="card">
           <div id="statusBanner" class="status-banner">Đã lấy đủ thông tin truyện.</div>
           <div class="book-summary">
             <div class="cover-box">
@@ -850,7 +830,7 @@
             <input id="rangeStart" type="number" min="1" value="1" />
             <span>đến</span>
             <input id="rangeEnd" type="number" min="1" value="1" />
-            <button id="applyRangeBtn" type="button" class="btn-secondary" style="padding:8px 10px;font-size:0.8rem">Chỉ chọn khoảng này</button>
+            <button id="applyRangeBtn" type="button" class="btn-secondary" style="padding:8px 10px;font-size:0.8rem">Chọn</button>
           </div>
           <div class="bulk-row">
             <button id="selectAllBtn" type="button">Chọn tất cả</button>
@@ -859,7 +839,7 @@
           <div id="chapterList" class="ch-list"></div>
         </div>
 
-        <!-- Tab Bìa -->
+        <!-- Tab Bìa (chỉ giữ tên truyện, tác giả, mẫu có sẵn & ảnh của bạn) -->
         <div id="tabCover" class="card hidden">
           <div class="cover-preview-wrap">
             <div class="cover-canvas-frame">
@@ -877,14 +857,12 @@
         </div>
 
         <!-- Tab Văn án -->
-        <div id="tabSynopsis" class="synopsis-panel hidden">
-          <div id="synopsisTags" class="synopsis-tags hidden"></div>
-          <div id="synopsisContent" style="white-space:pre-line"></div>
-          <div id="synopsisSource" class="synopsis-source hidden"></div>
+        <div id="tabSynopsis" class="card hidden">
+          <div id="synopsisContent" style="white-space:pre-line;font-size:0.92rem;line-height:1.65"></div>
         </div>
 
         <!-- Tab Nhật ký -->
-        <div id="tabLogs" class="hidden">
+        <div id="tabLogs" class="card hidden">
           <div id="logFeed" class="log-box"></div>
         </div>
       </section>
@@ -899,70 +877,69 @@
       <button id="openConfirmBtn" type="button" class="btn btn-primary" style="flex:1">Tải truyện</button>
     </div>
 
-    <!-- Modal / Phiếu Giao Sách -->
+    <!-- Modal / Sheet -->
     <div id="sheetBackdrop" class="sheet-backdrop hidden">
       <div class="sheet">
         <!-- Confirm -->
         <div id="sheetConfirm">
-          <div class="sheet-head">
+          <div class="receipt-head">
             <span>KIỂM TRA TRƯỚC KHI TẢI</span>
-            <span class="receipt-no">SỐ 0127</span>
+            <span class="receipt-no">SỐ 0506</span>
           </div>
           <label class="field-label" for="fileBaseInput">Tên file</label>
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px">
             <input id="fileBaseInput" type="text" />
-            <span style="color:#68736d;font-size:0.86rem;font-weight:600">.epub</span>
+            <span style="color:var(--muted);font-weight:700">.epub</span>
           </div>
-          <label style="display:flex;align-items:center;gap:8px;font-size:0.86rem;margin-bottom:14px;cursor:pointer;color:#26312b">
-            <input id="noDiacriticsChk" type="checkbox" style="accent-color:var(--green);width:16px;height:16px" />
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.86rem;margin-bottom:14px;cursor:pointer">
+            <input id="noDiacriticsChk" type="checkbox" />
             <span>Bỏ dấu tiếng Việt (hợp với máy đọc sách cũ)</span>
           </label>
-          <div class="sheet-summary">
-            <div id="confirmCover" class="cover-thumb"></div>
+          <div class="book-summary" style="margin-bottom:14px">
+            <div id="confirmCover" class="cover-thumb" style="width:64px"></div>
             <div class="book-meta">
               <div class="kv-row"><span>Số chương</span><span id="confirmChapters">0</span></div>
               <div class="kv-row"><span>Phạm vi</span><span id="confirmRange">1 đến 1</span></div>
               <div class="kv-row"><span>Dung lượng</span><span id="confirmSize">0 KB</span></div>
-              <div class="kv-row"><span>File</span><span id="confirmFile"></span></div>
+              <div class="kv-row"><span>File</span><span id="confirmFile" style="max-width:190px;text-align:right;word-break:break-all"></span></div>
             </div>
           </div>
           <button id="startDownloadBtn" type="button" class="btn btn-primary">Tải truyện</button>
-          <button id="closeSheetBtn" type="button" class="btn-link-muted">Quay lại chỉnh tiếp</button>
+          <button id="closeSheetBtn" type="button" class="btn btn-outline-full">Quay lại chỉnh tiếp</button>
         </div>
 
         <!-- Downloading -->
         <div id="sheetProgress" class="hidden">
-          <div class="sheet-head">
+          <div class="receipt-head">
             <span>ĐANG TẢI TRUYỆN</span>
-            <span class="receipt-no">SỐ 0127</span>
+            <span class="receipt-no">SỐ 0506</span>
           </div>
-          <div style="display:flex;justify-content:space-between;font-size:0.9rem;font-weight:700;color:#19261f">
+          <div style="display:flex;justify-content:space-between;font-size:0.88rem;font-weight:700">
             <span id="progChapterText">Chương 0/0</span>
-            <span id="progPctText" style="font-variant-numeric:tabular-nums">0%</span>
+            <span id="progPctText">0%</span>
           </div>
           <div class="progress-bar"><div id="progFill" class="progress-fill"></div></div>
-          <p id="progSizeNote" style="font-size:0.84rem;color:#5a6760;margin:0 0 16px"></p>
+          <p id="progSizeNote" style="font-size:0.82rem;color:var(--muted);margin:0 0 14px"></p>
           <button id="cancelDownloadBtn" type="button" class="btn btn-danger-outline">Hủy tải</button>
           <button id="resumeDownloadBtn" type="button" class="btn btn-primary hidden" style="margin-top:8px">Tải lại</button>
         </div>
 
         <!-- Done -->
         <div id="sheetDone" class="hidden">
-          <div class="sheet-head">
+          <div class="receipt-head">
             <span>PHIẾU GIAO SÁCH</span>
             <span class="delivered-stamp">ĐÃ TẢI</span>
           </div>
-          <div class="sheet-summary">
-            <div id="doneCover" class="cover-thumb"></div>
+          <div class="book-summary" style="margin-bottom:14px">
+            <div id="doneCover" class="cover-thumb" style="width:64px"></div>
             <div class="book-meta">
               <div class="kv-row"><span>Số chương</span><span id="doneChapters">0</span></div>
-              <div class="kv-row"><span>Phạm vi</span><span id="doneRange">1 đến 1</span></div>
               <div class="kv-row"><span>Dung lượng</span><span id="doneSize">0 KB</span></div>
-              <div class="kv-row"><span>File</span><span id="doneFile"></span></div>
+              <div class="kv-row"><span>File</span><span id="doneFile" style="max-width:190px;text-align:right;word-break:break-all"></span></div>
             </div>
           </div>
           <button id="saveAgainBtn" type="button" class="btn btn-primary">Lưu file về máy</button>
-          <button id="doneCloseBtn" type="button" class="btn-link-muted">Xong</button>
+          <button id="doneCloseBtn" type="button" class="btn btn-outline-full">Xong</button>
         </div>
       </div>
     </div>
@@ -990,6 +967,97 @@
         src: '/covers/mirror-rabbits.png',
         title: { topRatio: 0.65, bottomRatio: 0.78, centerXRatio: 0.50, maxWidthRatio: 0.64, fontFamily: '"Caveat", "Dancing Script", cursive', color: '#5a6b54', uppercase: false, maxLines: 2, baseSize: 46, minSize: 24 },
         author: { yRatio: 0.825, centerXRatio: 0.50, maxWidthRatio: 0.58, fontFamily: '"Caveat", "Dancing Script", cursive', color: '#73826d', uppercase: false, size: 24 },
+      },
+      {
+        id: 'vintage-lights',
+        label: 'Đèn vintage',
+        src: '/covers/vintage-lights.png',
+        title: { topRatio: 0.34, bottomRatio: 0.56, centerXRatio: 0.50, maxWidthRatio: 0.68, fontFamily: '"Cormorant Garamond", "Playfair Display", Georgia, serif', color: '#3f3428', uppercase: false, maxLines: 3, baseSize: 44, minSize: 24 },
+        author: { yRatio: 0.67, centerXRatio: 0.50, maxWidthRatio: 0.62, fontFamily: '"Lora", Georgia, serif', italic: true, color: '#4e4132', uppercase: false, size: 22 },
+      },
+      {
+        id: 'vintage-mirror',
+        label: 'Gương cổ',
+        src: '/covers/vintage-mirror.png',
+        title: { topRatio: 0.34, bottomRatio: 0.62, centerXRatio: 0.66, maxWidthRatio: 0.54, fontFamily: '"Caveat", "Dancing Script", cursive', color: '#1b1815', uppercase: false, maxLines: 3, baseSize: 54, minSize: 28 },
+        author: { yRatio: 0.88, centerXRatio: 0.65, maxWidthRatio: 0.50, fontFamily: '"Cormorant Garamond", Georgia, serif', color: '#2b241d', uppercase: false, size: 22 },
+      },
+      {
+        id: 'dark-rose',
+        label: 'Hồng tối',
+        src: '/covers/dark-rose.png',
+        title: { topRatio: 0.16, bottomRatio: 0.30, centerXRatio: 0.50, maxWidthRatio: 0.80, fontFamily: '"Playfair Display", "Noto Serif", Georgia, serif', color: '#f2f2f2', uppercase: false, maxLines: 2, baseSize: 48, minSize: 26, shadow: '0 2px 10px rgba(0,0,0,0.55)' },
+        author: { yRatio: 0.89, centerXRatio: 0.50, maxWidthRatio: 0.72, fontFamily: '"Be Vietnam Pro", "Montserrat", sans-serif', color: '#e5e5e5', uppercase: true, size: 20 },
+      },
+      {
+        id: 'blue-rabbits',
+        label: 'Thỏ xanh',
+        src: '/covers/blue-rabbits.png',
+        title: { topRatio: 0.22, bottomRatio: 0.48, centerXRatio: 0.50, maxWidthRatio: 0.82, fontFamily: '"Mali", "Nunito", system-ui, sans-serif', color: '#1f6f78', strokeColor: '#ffffff', strokeWidth: 4, uppercase: false, maxLines: 3, baseSize: 46, minSize: 26 },
+        author: { yRatio: 0.755, centerXRatio: 0.51, maxWidthRatio: 0.66, fontFamily: '"Quicksand", "Nunito", system-ui, sans-serif', color: '#ffffff', uppercase: false, size: 22 },
+      },
+      {
+        id: 'blue-bow',
+        label: 'Nơ xanh',
+        src: '/covers/blue-bow.png',
+        title: { topRatio: 0.31, bottomRatio: 0.56, centerXRatio: 0.50, maxWidthRatio: 0.68, fontFamily: '"Nunito", "Quicksand", system-ui, sans-serif', color: '#ffffff', strokeColor: '#4f7396', strokeWidth: 3, uppercase: false, maxLines: 3, baseSize: 44, minSize: 24 },
+        author: { yRatio: 0.68, centerXRatio: 0.50, maxWidthRatio: 0.58, fontFamily: '"Quicksand", "Nunito", system-ui, sans-serif', color: '#2d4a66', uppercase: false, size: 22 },
+      },
+      {
+        id: 'dark-floral',
+        label: 'Hoa tối',
+        src: '/covers/dark-floral.png',
+        title: { topRatio: 0.17, bottomRatio: 0.34, centerXRatio: 0.50, maxWidthRatio: 0.72, fontFamily: '"Cinzel", "Cormorant Garamond", Georgia, serif', color: '#f0ece1', uppercase: true, maxLines: 2, baseSize: 42, minSize: 22 },
+        author: { yRatio: 0.80, centerXRatio: 0.50, maxWidthRatio: 0.66, fontFamily: '"Be Vietnam Pro", "Montserrat", sans-serif', color: '#e6e0d2', uppercase: true, size: 20 },
+      },
+      {
+        id: 'burgundy-lace',
+        label: 'Ren đỏ rượu',
+        src: '/covers/burgundy-lace.png',
+        title: { topRatio: 0.38, bottomRatio: 0.58, centerXRatio: 0.42, maxWidthRatio: 0.54, fontFamily: '"Playfair Display", Georgia, serif', italic: true, color: '#fbf3e4', uppercase: false, maxLines: 3, baseSize: 38, minSize: 20, shadow: '0 2px 8px rgba(0,0,0,0.35)' },
+        author: { yRatio: 0.70, centerXRatio: 0.42, maxWidthRatio: 0.56, fontFamily: '"Lora", Georgia, serif', italic: true, color: '#f2e4cd', uppercase: false, size: 22 },
+      },
+      {
+        id: 'stamp-cream',
+        label: 'Tem kem',
+        src: '/covers/stamp-cream.png',
+        title: { topRatio: 0.08, bottomRatio: 0.24, centerXRatio: 0.50, maxWidthRatio: 0.80, fontFamily: '"Nunito", "Be Vietnam Pro", system-ui, sans-serif', color: '#524628', uppercase: false, maxLines: 2, baseSize: 44, minSize: 24 },
+        author: { yRatio: 0.84, centerXRatio: 0.50, maxWidthRatio: 0.72, fontFamily: '"Nunito", "Be Vietnam Pro", system-ui, sans-serif', color: '#524628', uppercase: false, size: 23 },
+      },
+      {
+        id: 'vinyl-collage',
+        label: 'Đĩa than',
+        src: '/covers/vinyl-collage.png',
+        title: { topRatio: 0.07, bottomRatio: 0.23, centerXRatio: 0.50, maxWidthRatio: 0.84, fontFamily: '"Oswald", "Montserrat", sans-serif', color: '#b4a56d', uppercase: true, maxLines: 2, baseSize: 48, minSize: 24 },
+        author: { yRatio: 0.91, centerXRatio: 0.50, maxWidthRatio: 0.78, fontFamily: '"Oswald", "Montserrat", sans-serif', color: '#b4a56d', uppercase: true, size: 24 },
+      },
+      {
+        id: 'cherub-frame',
+        label: 'Khung thiên thần',
+        src: '/covers/cherub-frame.png',
+        title: { topRatio: 0.36, bottomRatio: 0.58, centerXRatio: 0.50, maxWidthRatio: 0.62, fontFamily: '"Cormorant Garamond", Georgia, serif', color: '#5a503f', uppercase: false, maxLines: 3, baseSize: 42, minSize: 22 },
+        author: { yRatio: 0.87, centerXRatio: 0.50, maxWidthRatio: 0.60, fontFamily: '"Cormorant Garamond", Georgia, serif', italic: true, color: '#6b604d', uppercase: false, size: 24 },
+      },
+      {
+        id: 'starry-pine',
+        label: 'Thông sao',
+        src: '/covers/starry-pine.png',
+        title: { topRatio: 0.14, bottomRatio: 0.32, centerXRatio: 0.50, maxWidthRatio: 0.86, fontFamily: '"Oswald", "Montserrat", sans-serif', color: '#b8c0c4', uppercase: true, maxLines: 2, baseSize: 48, minSize: 26, shadow: '0 2px 10px rgba(0,0,0,0.45)' },
+        author: { yRatio: 0.08, centerXRatio: 0.50, maxWidthRatio: 0.72, fontFamily: '"Be Vietnam Pro", system-ui, sans-serif', color: '#d4dce0', uppercase: false, size: 20 },
+      },
+      {
+        id: 'rose-gold-frame',
+        label: 'Vàng hồng',
+        src: '/covers/rose-gold-frame.png',
+        title: { topRatio: 0.76, bottomRatio: 0.94, centerXRatio: 0.50, maxWidthRatio: 0.84, fontFamily: '"Cormorant Garamond", Georgia, serif', italic: true, color: '#fff8f6', uppercase: true, maxLines: 2, baseSize: 40, minSize: 20, shadow: '0 2px 8px rgba(70,30,38,0.35)' },
+        author: { yRatio: 0.09, centerXRatio: 0.38, maxWidthRatio: 0.60, fontFamily: '"Be Vietnam Pro", system-ui, sans-serif', color: '#fff8f6', uppercase: false, size: 22 },
+      },
+      {
+        id: 'emerald-wreath',
+        label: 'Vòng ngọc',
+        src: '/covers/emerald-wreath.png',
+        title: { topRatio: 0.38, bottomRatio: 0.60, centerXRatio: 0.50, maxWidthRatio: 0.64, fontFamily: '"Dancing Script", "Cormorant Garamond", cursive', italic: true, color: '#e6c567', uppercase: false, maxLines: 3, baseSize: 44, minSize: 24, shadow: '0 2px 10px rgba(0,0,0,0.55)' },
+        author: { yRatio: 0.82, centerXRatio: 0.50, maxWidthRatio: 0.56, fontFamily: '"Dancing Script", "Lora", cursive', italic: true, color: '#e6c567', uppercase: false, size: 26 },
       },
     ];
 
@@ -1047,6 +1115,37 @@
       el.className = 'step-state ' + (cls || '');
     }
 
+    function wrapCanvasLines(ctx, text, maxWidth) {
+      const words = String(text || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+      if (!words.length) return [''];
+      const lines = [];
+      let cur = '';
+      for (const w of words) {
+        const next = cur ? cur + ' ' + w : w;
+        if (ctx.measureText(next).width > maxWidth && cur) {
+          lines.push(cur);
+          cur = w;
+        } else {
+          cur = next;
+        }
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    }
+
+    async function ensureFontsLoadedForTemplate(tpl, title, author) {
+      if (!document.fonts || typeof document.fonts.load !== 'function') return;
+      const sample = (String(title || '') + ' ' + String(author || '') + ' ăâêôơưĂÂÊÔƠƯáàảãạ').slice(0, 60);
+      const tasks = [
+        document.fonts.load('700 40px ' + tpl.title.fontFamily, sample),
+        document.fonts.load('600 22px ' + tpl.author.fontFamily, sample),
+      ];
+      if (tpl.title.italic) tasks.push(document.fonts.load('italic 700 40px ' + tpl.title.fontFamily, sample));
+      if (tpl.author.italic) tasks.push(document.fonts.load('italic 600 22px ' + tpl.author.fontFamily, sample));
+      await Promise.allSettled(tasks);
+      if (document.fonts.ready) await document.fonts.ready;
+    }
+
     function syncCoverThumbs(dataUrl) {
       ['headerCover', 'confirmCover', 'doneCover'].forEach((id) => {
         const box = $(id);
@@ -1054,21 +1153,114 @@
       });
     }
 
-    function renderCoverPreview() {
+    async function renderCoverPreview() {
       const canvas = $('coverCanvas');
-      if (!canvas) return;
       const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const rawTitle = ($('coverTitleInput').value || state.preview?.bookTitle || 'Tên truyện').normalize('NFC').trim();
+      const rawAuthor = ($('coverAuthorInput').value || state.preview?.author || '').normalize('NFC').trim();
+      const author = rawAuthor === 'Không rõ' ? '' : rawAuthor;
 
-      const drawFallback = () => {
-        ctx.fillStyle = '#1d4d3b';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#fff';
+      const drawWithTemplate = async (tpl) => {
+        await ensureFontsLoadedForTemplate(tpl, rawTitle, author);
+        const tCfg = tpl.title;
+        const titleText = tCfg.uppercase ? rawTitle.toLocaleUpperCase('vi-VN') : rawTitle;
+        const boxTop = canvas.height * tCfg.topRatio;
+        const boxBottom = canvas.height * tCfg.bottomRatio;
+        const boxHeight = boxBottom - boxTop;
+        const maxWidth = canvas.width * tCfg.maxWidthRatio;
+        const titleStylePrefix = (tCfg.italic ? 'italic ' : '') + '700 ';
+        const hardMinSize = Math.max(16, (tCfg.minSize || 22) - 8);
+        const allowedMaxLines = Math.max(tCfg.maxLines || 2, 4);
+        const lineHeightRatio = 1.2;
+
+        let fontSize = tCfg.baseSize;
+        let lines = [];
+        let fitted = false;
+
+        for (let size = tCfg.baseSize; size >= tCfg.minSize; size -= 2) {
+          ctx.font = titleStylePrefix + size + 'px ' + tCfg.fontFamily;
+          const candidate = wrapCanvasLines(ctx, titleText, maxWidth);
+          if (candidate.length <= tCfg.maxLines && candidate.length * Math.round(size * lineHeightRatio) <= boxHeight) {
+            fontSize = size;
+            lines = candidate;
+            fitted = true;
+            break;
+          }
+        }
+        if (!fitted) {
+          for (let size = tCfg.minSize - 2; size >= hardMinSize; size -= 1) {
+            ctx.font = titleStylePrefix + size + 'px ' + tCfg.fontFamily;
+            const candidate = wrapCanvasLines(ctx, titleText, maxWidth);
+            if (candidate.length <= allowedMaxLines && candidate.length * Math.round(size * lineHeightRatio) <= boxHeight * 1.15) {
+              fontSize = size;
+              lines = candidate;
+              fitted = true;
+              break;
+            }
+          }
+        }
+        if (!fitted) {
+          fontSize = hardMinSize;
+          ctx.font = titleStylePrefix + fontSize + 'px ' + tCfg.fontFamily;
+          lines = wrapCanvasLines(ctx, titleText, maxWidth).slice(0, allowedMaxLines);
+        }
+
+        ctx.save();
+        ctx.font = titleStylePrefix + fontSize + 'px ' + tCfg.fontFamily;
+        ctx.fillStyle = tCfg.color;
         ctx.textAlign = 'center';
-        ctx.font = '700 32px "Be Vietnam Pro", sans-serif';
-        ctx.fillText(($('coverTitleInput').value || 'Tên truyện').slice(0, 28), canvas.width / 2, 340);
-        syncCoverThumbs(canvas.toDataURL('image/png'));
+        ctx.textBaseline = 'middle';
+        if (tCfg.shadow && tCfg.shadow !== 'none') {
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+          ctx.shadowBlur = 8;
+          ctx.shadowOffsetY = 2;
+        }
+        const lineHeight = Math.round(fontSize * lineHeightRatio);
+        const centerX = canvas.width * (tCfg.centerXRatio ?? 0.5);
+        const centerY = boxTop + boxHeight / 2;
+        const startY = centerY - ((lines.length - 1) * lineHeight) / 2;
+        lines.forEach((line, idx) => {
+          const y = startY + idx * lineHeight;
+          if (tCfg.strokeColor && tCfg.strokeWidth) {
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = tCfg.strokeColor;
+            ctx.lineWidth = tCfg.strokeWidth;
+            ctx.strokeText(line, centerX, y);
+          }
+          ctx.fillText(line, centerX, y);
+        });
+        ctx.restore();
+
+        if (author) {
+          const aCfg = tpl.author;
+          const authorText = aCfg.uppercase ? author.toLocaleUpperCase('vi-VN') : author;
+          const aMaxW = canvas.width * aCfg.maxWidthRatio;
+          const authorStylePrefix = (aCfg.italic ? 'italic ' : '') + '600 ';
+          let aSize = aCfg.size;
+          ctx.font = authorStylePrefix + aSize + 'px ' + aCfg.fontFamily;
+          while (aSize > 16 && ctx.measureText(authorText).width > aMaxW) {
+            aSize -= 1;
+            ctx.font = authorStylePrefix + aSize + 'px ' + aCfg.fontFamily;
+          }
+          ctx.save();
+          ctx.font = authorStylePrefix + aSize + 'px ' + aCfg.fontFamily;
+          ctx.fillStyle = aCfg.color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const ax = canvas.width * (aCfg.centerXRatio ?? 0.5);
+          const ay = canvas.height * aCfg.yRatio;
+          if (aCfg.strokeColor && aCfg.strokeWidth) {
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = aCfg.strokeColor;
+            ctx.lineWidth = aCfg.strokeWidth;
+            ctx.strokeText(authorText, ax, ay);
+          }
+          ctx.fillText(authorText, ax, ay);
+          ctx.restore();
+        }
       };
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       if (state.coverMode === 'upload' && state.uploadedDataUrl) {
         const img = new Image();
@@ -1076,43 +1268,39 @@
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           syncCoverThumbs(canvas.toDataURL('image/png'));
         };
-        img.onerror = drawFallback;
         img.src = state.uploadedDataUrl;
-        return;
-      }
-
-      if (state.coverMode === 'real' && state.preview?.hasRealCover && state.preview?.coverUrl) {
+      } else if (state.coverMode === 'real' && state.preview?.hasRealCover && state.preview?.coverUrl) {
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => {
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
           syncCoverThumbs(canvas.toDataURL('image/png'));
         };
-        img.onerror = drawFallback;
+        img.onerror = async () => {
+          const tpl = TEMPLATES[state.templateIdx] || TEMPLATES[0];
+          ctx.fillStyle = '#1d4d3b';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await drawWithTemplate(tpl);
+          syncCoverThumbs(canvas.toDataURL('image/png'));
+        };
         img.src = state.preview.coverUrl;
-        return;
+      } else {
+        const tpl = TEMPLATES[state.templateIdx] || TEMPLATES[0];
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = async () => {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          await drawWithTemplate(tpl);
+          syncCoverThumbs(canvas.toDataURL('image/png'));
+        };
+        img.onerror = async () => {
+          ctx.fillStyle = tpl.id === 'dark-floral' ? '#171717' : '#e6efe9';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await drawWithTemplate(tpl);
+          syncCoverThumbs(canvas.toDataURL('image/png'));
+        };
+        img.src = tpl.src;
       }
-
-      const tpl = TEMPLATES[state.templateIdx] || TEMPLATES[0];
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const title = ($('coverTitleInput').value || '').trim();
-        const author = ($('coverAuthorInput').value || '').trim();
-        ctx.fillStyle = tpl.title.color;
-        ctx.textAlign = 'center';
-        ctx.font = `700 ${tpl.title.baseSize}px ${tpl.title.fontFamily}`;
-        if (title) ctx.fillText(title, canvas.width * 0.5, canvas.height * 0.45);
-        if (author) {
-          ctx.fillStyle = tpl.author.color;
-          ctx.font = `600 ${tpl.author.size}px ${tpl.author.fontFamily}`;
-          ctx.fillText(author, canvas.width * 0.5, canvas.height * tpl.author.yRatio);
-        }
-        syncCoverThumbs(canvas.toDataURL('image/png'));
-      };
-      img.onerror = drawFallback;
-      img.src = tpl.src;
     }
 
     function renderTemplateStrip() {
@@ -1165,7 +1353,8 @@
       const sel = state.selected.size;
       $('stickyCount').textContent = `${sel}/${total}`;
       $('metaChapters').textContent = String(total);
-      $('metaSize').textContent = formatBytes(sel * 14 * 1024);
+      const est = Math.round(sel * 14 * 1024);
+      $('metaSize').textContent = formatBytes(est);
       $('openConfirmBtn').disabled = sel === 0;
     }
 
@@ -1205,10 +1394,6 @@
         $('coverTitleInput').value = data.bookTitle || '';
         $('coverAuthorInput').value = data.author || '';
         $('synopsisContent').textContent = data.synopsisText || 'Không có văn án.';
-        if (data.url) {
-          $('synopsisSource').textContent = `Nguồn: ${data.url}`;
-          $('synopsisSource').classList.remove('hidden');
-        }
         $('logFeed').innerHTML = (data.logs || []).map((l) => `<div>${l}</div>`).join('') || '<div>Chưa có nhật ký.</div>';
         $('rangeStart').value = 1;
         $('rangeEnd').value = Math.max(1, state.chapters.length);
@@ -1233,7 +1418,8 @@
     function showError(code, msg, url) {
       showView('error');
       $('errCode').textContent = `Mã ${code || 404}`;
-      $('errHeading').textContent = code === 403 ? 'Trang từ chối truy cập (403)' : 'Không tìm thấy truyện ở link này';
+      $('errHeading').textContent =
+        code === 403 ? 'Trang từ chối truy cập (403)' : 'Không tìm thấy truyện ở link này';
       $('errDesc').textContent = msg;
       $('errUrl').textContent = url;
     }
@@ -1318,11 +1504,9 @@
           state.lastBlob = blob;
           triggerBlobDownload(blob, state.lastFileName);
 
-          const sel = [...state.selected].sort((a, b) => a - b);
           $('sheetProgress').classList.add('hidden');
           $('sheetDone').classList.remove('hidden');
           $('doneChapters').textContent = String(total);
-          $('doneRange').textContent = sel.length ? `${sel[0] + 1} đến ${sel[sel.length - 1] + 1}` : `1 đến ${total}`;
           $('doneSize').textContent = formatBytes(blob.size);
           $('doneFile').textContent = state.lastFileName;
           return;
