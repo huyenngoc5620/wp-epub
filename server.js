@@ -1142,7 +1142,7 @@ function resolveSelectedIndices(total, body = {}, allChapters = [], baseUrl = ''
           matched.add(index);
         }
       });
-      if (matched.size > 0) return matched;
+      return matched;
     }
   }
 
@@ -1267,7 +1267,7 @@ async function runPreviewJob(job) {
     }
 
     job.status = 'preview';
-    job.message = 'Đã lấy thông tin — hãy chỉnh sửa & chọn chương rồi bấm Tải';
+    job.message = 'Đã lấy thông tin truyện';
     addLog(job, `Mục lục sẵn sàng: "${job.bookTitle}" (${job.totalChapters} chương).`);
   } catch (err) {
     job.passwordPrompt = null;
@@ -1307,6 +1307,9 @@ async function runJob(job) {
     job.author = baseAuthor;
     job.synopsisHtml = bundle.synopsisHtml;
     job.synopsisText = bundle.synopsisText;
+    if (!chapterList.length) {
+      throw new Error('Không có chương nào được chọn để tải (kiểm tra lại danh sách chương hoặc bộ lọc).');
+    }
     job.totalChapters = chapterList.length;
     job.fileName = (job.customMeta && job.customMeta.filename)
       ? safeFileName(job.customMeta.filename)

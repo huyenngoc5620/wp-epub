@@ -1343,9 +1343,10 @@
       const raw = data.chapters || data.toc || data.chapterList || data.items || [];
       if (!Array.isArray(raw) || !raw.length) return [];
       return raw.map((ch, idx) => {
-        if (typeof ch === 'string') return { index: idx, title: ch, isSide: isSideStoryTitle(ch) };
+        if (typeof ch === 'string') return { index: idx, title: ch, url: '', isSide: isSideStoryTitle(ch) };
         const title = ch.title || ch.name || ch.chapterTitle || ('Chương ' + (idx + 1));
-        return { index: idx, title, isSide: Boolean(ch.isSideStory || isSideStoryTitle(title)) };
+        const url = String(ch.url || ch.href || ch.link || '').trim();
+        return { index: idx, title, url, isSide: Boolean(ch.isSideStory || isSideStoryTitle(title)) };
       });
     }
 
@@ -1466,11 +1467,15 @@
           .filter((i) => i >= 0 && i < jobChapters.length)
           .sort((a, b) => a - b);
         if (indices.length === jobChapters.length) return null;
-        return {
+        const urls = indices.map((i) => jobChapters[i]?.url).filter(Boolean);
+        const payload = {
           selectedChapterIndices: indices,
           selectedChapters: indices.map((i) => i + 1),
-          selectedChapterUrls: indices.map((i) => jobChapters[i]?.url).filter(Boolean),
         };
+        if (urls.length === indices.length && urls.length > 0) {
+          payload.selectedChapterUrls = urls;
+        }
+        return payload;
       }
 
       return null;
