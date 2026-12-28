@@ -241,12 +241,14 @@
     .btn-green-underline {
       background: none;
       border: none;
-      border-bottom: 2px solid #2563eb; /* Độ dày và màu đường gạch */
+      font-size: 0.65rem;
+      border-bottom: 2px solid #1E4D3A; /* Độ dày và màu đường gạch */
       color: #1E4D3A;
-      padding: 4px 2px; /* Tạo khoảng cách giữa chữ và đường gạch */
-      font-size: 16px;
+      padding: 2px 1px; /* Tạo khoảng cách giữa chữ và đường gạch */
       font-weight: 600;
       cursor: pointer;
+      display: block;
+      margin: 0 auto;
     }
     
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -845,7 +847,7 @@
             <input id="rangeStart" type="number" min="1" value="1" />
             <span>đến</span>
             <input id="rangeEnd" type="number" min="1" value="1" />
-            <button id="applyRangeBtn" type="button" class="btn-secondary" style="padding:8px 10px;font-size:0.8rem">Chọn</button>
+            <button id="applyRangeBtn" type="button" class="btn-secondary" style="padding:8px 10px;font-size:0.8rem">Áp dụng</button>
           </div>
           <div class="bulk-row">
             <button id="selectAllBtn" type="button">Chọn tất cả</button>
