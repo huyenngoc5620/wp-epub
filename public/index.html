@@ -282,8 +282,8 @@
       display: inline-flex; align-items: center; gap: 5px;
       padding: 4px 10px; border-radius: 999px;
       font-size: 0.78rem; font-weight: 700; font-variant-numeric: tabular-nums;
-      background: var(--card-subtle); color: var(--text);
-      border: 1px solid var(--border);
+      background: var(--warn-bg); color: var(--warn-text);
+      border: 1px solid var(--warn-border);
       flex-shrink: 0;
     }
     .btn-spinner {
@@ -1369,9 +1369,11 @@
       selectedChapterCount.textContent = String(sel);
 
       if (sel === total) {
-        chapterSummary.textContent = 'Mặc định tải toàn bộ ' + total + ' chương.';
+        chapterSummary.textContent = '';
+        chapterSummary.classList.add('hidden');
       } else {
         chapterSummary.textContent = 'Sẽ tải ' + sel + ' / ' + total + ' chương đã chọn.';
+        chapterSummary.classList.remove('hidden');
       }
     }
 
@@ -1393,9 +1395,13 @@
         cb.checked = selectedChapterIndices.has(ch.index);
         cb.addEventListener('change', () => {
           activePreset = 'custom';
+          epubDownloaded = false;
           if (cb.checked) selectedChapterIndices.add(ch.index);
           else selectedChapterIndices.delete(ch.index);
           updateChapterSummaryText();
+          if (lastJobData && (lastJobData.epubReady || previewLoaded)) {
+            setDownloadBtnState('ready', 'Tải Epub');
+          }
         });
         const idxSpan = document.createElement('span');
         idxSpan.className = 'chapter-item-idx';
@@ -1878,7 +1884,7 @@
     function setDownloadBtnState(state, label) {
       const isLoading = state === 'loading';
       const isDone = state === 'done';
-      downloadBtn.disabled = isLoading;
+      downloadBtn.disabled = isLoading || isDone;
       downloadSpinner.classList.toggle('hidden', !isLoading);
       downloadIcon.classList.toggle('hidden', isLoading || isDone);
       downloadedIcon.classList.toggle('hidden', !isDone);
@@ -1937,6 +1943,7 @@
       if (lastJobData && !lastJobData.hasRealCover && lastJobData.coverChecked) {
         showGeneratedCover();
       }
+      epubDownloaded = false;
       if (lastJobData && (lastJobData.epubReady || previewLoaded)) {
         setDownloadBtnState('ready', 'Tải Epub');
       }
@@ -2083,13 +2090,13 @@
       if (sizeStr) {
         bookSize.textContent = sizeStr;
         bookSize.classList.remove('hidden');
-      } else if (data.totalChapters > 0 && active) {
+      } else if (data.totalChapters > 0) {
         const estBytes = Math.round(data.totalChapters * 14 * 1024);
-        bookSize.textContent = '~' + formatBytes(estBytes);
+        bookSize.textContent = (data.status === 'done' ? '' : '~') + formatBytes(estBytes);
         bookSize.classList.remove('hidden');
-      } else {
-        bookSize.textContent = '';
-        bookSize.classList.add('hidden');
+      } else if (!bookSize.textContent) {
+        bookSize.textContent = 'EPUB';
+        bookSize.classList.remove('hidden');
       }
 
       const isPreview = data.status === 'preview' || previewLoaded;
@@ -2106,7 +2113,11 @@
 
         if (isReadyToDownload || isPreview) {
           downloadBtnWrap.classList.remove('hidden');
-          setDownloadBtnState('ready', 'Tải Epub');
+          if (epubDownloaded && isReadyToDownload) {
+            setDownloadBtnState('done', 'Đã tải xong');
+          } else {
+            setDownloadBtnState('ready', 'Tải Epub');
+          }
         } else {
           downloadBtnWrap.classList.add('hidden');
         }
@@ -2130,6 +2141,7 @@
     }
 
     let previewLoaded = false;
+    let epubDownloaded = false;
 
     function resetJobState(url) {
       stopPolling();
@@ -2149,6 +2161,7 @@
       chapterListSignature = '';
       activePreset = 'all';
       previewLoaded = false;
+      epubDownloaded = false;
       currentJobUrl = url;
       setFileEditMode(false);
       chapterBox.classList.add('hidden');
@@ -2214,7 +2227,7 @@
           status: 'preview',
           completedChapters: 0,
           totalChapters: (data.chapters && data.chapters.length) || data.totalChapters || 0,
-          message: 'Đã lấy thông tin — hãy chỉnh sửa & chọn chương rồi bấm Tải',
+          message: 'Đã lấy thông tin truyện',
           epubReady: false,
         }, data));
 
@@ -2288,6 +2301,7 @@
         const url = currentJobUrl || tocUrl.value.trim();
         if (!url) return;
         previewLoaded = false;
+        epubDownloaded = false;
         await startJob(url, Object.assign({
           title: meta.title,
           author: meta.author || 'Không rõ',
@@ -2320,6 +2334,7 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+        epubDownloaded = true;
         setDownloadBtnState('done', 'Đã tải xong');
       } catch (err) {
         statusBadge.textContent = err.message;
@@ -2335,6 +2350,45 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Lỗi đọc trạng thái');
         renderJob(data);
+        if (data.status === 'done' && data.epubReady && !epubDownloaded) {
+          epubDownloaded = true;
+          setDownloadBtnState('loading', 'Đang tải về máy...');
+          const meta = getCoverMeta();
+          const baseName = sanitizeBaseFileName(
+            currentFileBase || data.fileName || composeBaseFileName(meta.title, meta.author)
+          );
+          const finalName = baseName + '.epub';
+          const dlRes = await fetch('/api/jobs/' + encodeURIComponent(currentJobId) + '/download', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              filename: finalName,
+              title: meta.title,
+              author: meta.author || 'Không rõ',
+              coverDataUrl: !data.hasRealCover ? await generateCoverPng(meta.title, meta.author) : undefined,
+            }),
+          });
+          if (dlRes.ok) {
+            const blob = await dlRes.blob();
+            const blobSizeStr = formatBytes(blob.size);
+            if (blobSizeStr) {
+              bookSize.textContent = blobSizeStr;
+              bookSize.classList.remove('hidden');
+            }
+            const blobUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = finalName;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+            setDownloadBtnState('done', 'Đã tải xong');
+          } else {
+            epubDownloaded = false;
+            setDownloadBtnState('ready', 'Tải Epub');
+          }
+        }
       } catch (err) {
         statusBadge.textContent = 'Lỗi kết nối: ' + err.message;
         statusBadge.className = 'badge error';
