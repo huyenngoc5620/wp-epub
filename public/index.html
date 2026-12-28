@@ -1351,9 +1351,9 @@
       const raw = data.chapters || data.toc || data.chapterList || data.items || [];
       if (!Array.isArray(raw) || !raw.length) return [];
       return raw.map((ch, idx) => {
-        if (typeof ch === 'string') return { index: idx, title: ch, url: '', isSide: isSideStoryTitle(ch) };
+        if (typeof ch === 'string') return { index: idx, title: ch, isSide: isSideStoryTitle(ch) };
         const title = ch.title || ch.name || ch.chapterTitle || ('Chương ' + (idx + 1));
-        return { index: idx, title, url: ch.url || ch.href || ch.chapterUrl || '', isSide: Boolean(ch.isSideStory || isSideStoryTitle(title)) };
+        return { index: idx, title, isSide: Boolean(ch.isSideStory || isSideStoryTitle(title)) };
       });
     }
 
@@ -1448,7 +1448,11 @@
       const sig = chapters.map((c) => c.index + ':' + c.title).join('|');
       if (sig !== chapterListSignature) {
         chapterListSignature = sig;
-        jobChapters = chapters;
+        const prevMap = new Map(jobChapters.map((c) => [c.index, c.url]));
+        jobChapters = chapters.map((c) => ({
+          ...c,
+          url: c.url || prevMap.get(c.index) || '',
+        }));
         selectedChapterIndices = new Set(chapters.map((c) => c.index));
         rangeStartInput.value = '1';
         rangeEndInput.value = String(chapters.length);
@@ -1499,6 +1503,35 @@
       const total = getEffectiveTotalChapters();
       if (!total) return null;
 
+      if (!chapterRangeRow.classList.contains('hidden')) {
+        const start = Math.max(1, Math.min(total, parseInt(rangeStartInput.value, 10) || 1));
+        const end = Math.max(start, Math.min(total, parseInt(rangeEndInput.value, 10) || total));
+        if (!(start === 1 && end === total)) {
+          const indices = [];
+          for (let i = start - 1; i < end; i++) indices.push(i);
+          return {
+            selectedChapterIndices: indices,
+            selectedChapters: indices.map((i) => i + 1),
+            selectedChapterUrls: jobChapters.length
+              ? indices.map((i) => jobChapters[i]?.url).filter(Boolean)
+              : [],
+            chapterRange: { start, end },
+          };
+        }
+      }
+
+      if (jobChapters.length) {
+        const indices = Array.from(selectedChapterIndices)
+          .filter((i) => i >= 0 && i < jobChapters.length)
+          .sort((a, b) => a - b);
+        if (indices.length === jobChapters.length) return null;
+        return {
+          selectedChapterIndices: indices,
+          selectedChapters: indices.map((i) => i + 1),
+          selectedChapterUrls: indices.map((i) => jobChapters[i]?.url).filter(Boolean),
+        };
+      }
+
       if (activePreset === 'range') {
         const start = Math.max(1, Math.min(total, parseInt(rangeStartInput.value, 10) || 1));
         const end = Math.max(start, Math.min(total, parseInt(rangeEndInput.value, 10) || total));
@@ -1508,20 +1541,8 @@
         return {
           selectedChapterIndices: indices,
           selectedChapters: indices.map((i) => i + 1),
-          selectedChapterUrls: jobChapters.length
-            ? indices.map((i) => jobChapters[i].url).filter(Boolean)
-            : [],
+          selectedChapterUrls: [],
           chapterRange: { start, end },
-        };
-      }
-
-      if (jobChapters.length) {
-        const indices = Array.from(selectedChapterIndices).sort((a, b) => a - b);
-        if (indices.length === jobChapters.length) return null;
-        return {
-          selectedChapterIndices: indices,
-          selectedChapters: indices.map((i) => i + 1),
-          selectedChapterUrls: indices.map((i) => jobChapters[i].url).filter(Boolean),
         };
       }
 
@@ -2405,7 +2426,7 @@
 
     retryBtn.addEventListener('click', () => {
       const url = currentJobUrl || tocUrl.value.trim();
-      if (url) startJob(url);
+      if (url) startJob(url, getSelectedChaptersPayload() || undefined);
     });
 
     pwForm.addEventListener('submit', async (e) => {

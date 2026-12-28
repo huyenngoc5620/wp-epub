@@ -516,19 +516,73 @@ function escapeXml(str) {
 }
 
 const ALLOWED_TAGS = new Set([
-  'p', 'br', 'hr', 'div', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-  'em', 'i', 'strong', 'b', 'u', 's', 'del', 'sub', 'sup', 'ul', 'ol', 'li',
-  'span', 'pre', 'code', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
+  'p',
+  'br',
+  'hr',
+  'div',
+  'blockquote',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'em',
+  'i',
+  'strong',
+  'b',
+  'u',
+  's',
+  'del',
+  'sub',
+  'sup',
+  'ul',
+  'ol',
+  'li',
+  'span',
+  'pre',
+  'code',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
 ]);
 
 const SKIP_TAGS = new Set([
-  'script', 'style', 'noscript', 'iframe', 'svg', 'form', 'input', 'button',
-  'select', 'textarea', 'object', 'embed', 'meta', 'link', 'img',
+  'script',
+  'style',
+  'noscript',
+  'iframe',
+  'svg',
+  'form',
+  'input',
+  'button',
+  'select',
+  'textarea',
+  'object',
+  'embed',
+  'meta',
+  'link',
+  'img',
 ]);
 
 const BLOCK_TAGS = new Set([
-  'p', 'hr', 'div', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-  'ul', 'ol', 'pre', 'table',
+  'p',
+  'hr',
+  'div',
+  'blockquote',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'ul',
+  'ol',
+  'pre',
+  'table',
 ]);
 
 function extractSafeStyle(styleAttr) {
@@ -735,6 +789,7 @@ async function fetchCoverImage(candidates, refererUrl, job) {
   return null;
 }
 
+// CRC32 + minimal ZIP writer
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
   for (let i = 0; i < 256; i++) {
@@ -1070,38 +1125,31 @@ function extractCleanChapterHtml($) {
   return toCleanXhtml(root, $);
 }
 
-function resolveSelectedIndices(total, body = {}, allChapters = []) {
+function resolveSelectedIndices(total, body = {}, allChapters = [], baseUrl = '') {
   if (!total || total <= 0) return null;
 
-  // Ưu tiên chọn theo URL chương thực tế từ danh sách preview
   if (Array.isArray(body.selectedChapterUrls)) {
     const selectedUrls = new Set(
       body.selectedChapterUrls
-        .map((url) => String(url || '').trim())
+        .map((url) => normalizeUrl(url, baseUrl || url) || String(url || '').trim())
         .filter(Boolean)
     );
-
-    if (selectedUrls.size === 0) {
-      return new Set();
-    }
+    if (selectedUrls.size === 0) return new Set();
 
     const matched = new Set();
-
     allChapters.forEach((chapter, index) => {
-      if (selectedUrls.has(chapter.url)) {
+      const normCh = normalizeUrl(chapter.url, baseUrl || chapter.url) || chapter.url;
+      if (selectedUrls.has(normCh) || selectedUrls.has(chapter.url)) {
         matched.add(index);
       }
     });
-
     return matched;
   }
 
-  // Hỗ trợ cách chọn cũ bằng index
   if (Array.isArray(body.selectedChapterIndices)) {
     const valid = body.selectedChapterIndices
       .map(Number)
       .filter((n) => Number.isInteger(n) && n >= 0 && n < total);
-
     return new Set(valid);
   }
 
@@ -1109,27 +1157,14 @@ function resolveSelectedIndices(total, body = {}, allChapters = []) {
     const valid = body.selectedChapters
       .map((n) => Number(n) - 1)
       .filter((n) => Number.isInteger(n) && n >= 0 && n < total);
-
     return new Set(valid);
   }
 
   if (body.chapterRange && typeof body.chapterRange === 'object') {
-    const start = Math.max(
-      1,
-      Math.min(total, parseInt(body.chapterRange.start, 10) || 1)
-    );
-
-    const end = Math.max(
-      start,
-      Math.min(total, parseInt(body.chapterRange.end, 10) || total)
-    );
-
+    const start = Math.max(1, Math.min(total, parseInt(body.chapterRange.start, 10) || 1));
+    const end = Math.max(start, Math.min(total, parseInt(body.chapterRange.end, 10) || total));
     const set = new Set();
-
-    for (let i = start - 1; i < end; i++) {
-      set.add(i);
-    }
-
+    for (let i = start - 1; i < end; i++) set.add(i);
     return set;
   }
 
@@ -1170,7 +1205,7 @@ async function fetchTocBundle(job) {
   const coverCandidates = detectCoverCandidates(tocPage.$, tocNorm);
 
   const chapterSeen = new Set();
- const chapterList = [];
+  const chapterList = [];
   for (const p of tocPages) {
     for (const ch of parseTocChapters(p.$, p.url, tocHost, tocNormSet)) {
       if (chapterSeen.has(ch.url)) continue;
@@ -1260,20 +1295,11 @@ async function runJob(job) {
     const allChapters = bundle.chapterList;
     job.allChapters = allChapters;
 
-    const selectedSet = resolveSelectedIndices(
-      allChapters.length,
-      job.chapterSelection || {},
-      allChapters
-    );
-
-    if (selectedSet && selectedSet.size === 0) {
-      throw new Error('Không tìm thấy chương nào phù hợp với danh sách đã chọn.');
-    }
-
+    const selectedSet = resolveSelectedIndices(allChapters.length, job.chapterSelection || {}, allChapters, job.tocUrl);
     const chapterList = selectedSet
       ? allChapters.filter((_, idx) => selectedSet.has(idx))
       : allChapters;
-    
+
     const baseTitle = (job.customMeta && job.customMeta.title) || bundle.bookTitle;
     const baseAuthor = (job.customMeta && job.customMeta.author) || bundle.author;
 
@@ -1496,6 +1522,7 @@ app.post('/api/jobs', (req, res) => {
     chapterSelection: {
       selectedChapterIndices: body.selectedChapterIndices,
       selectedChapters: body.selectedChapters,
+      selectedChapterUrls: body.selectedChapterUrls,
       chapterRange: body.chapterRange,
     },
     customMeta: {
@@ -1561,7 +1588,7 @@ app.get('/api/jobs/:id', (req, res) => {
     totalChapters: job.totalChapters,
     completedChapters: job.completedChapters,
     currentChapter: job.currentChapter,
-    chapters: (job.allChapters || []).map((ch, idx) => ({ index: idx, title: ch.title })),
+    chapters: (job.allChapters || []).map((ch, idx) => ({ index: idx, title: ch.title, url: ch.url })),
     passwordPrompt: job.passwordPrompt
       ? {
           chapterTitle: job.passwordPrompt.chapterTitle,
@@ -1684,14 +1711,16 @@ app.post('/api/jobs/:id/download', (req, res) => {
 
   const generatedCover = !job.hasRealCover ? parseGeneratedCoverDataUrl(body.coverDataUrl) : null;
 
-  // Chapters đã được chọn và tải chính xác trong runJob.
-  // Không lọc lại ở bước download vì index lúc này đã thuộc EPUB đã lọc.
-  const filteredChapters = job.epubSource.chapters;
+  const selectedSet = resolveSelectedIndices(job.epubSource.chapters.length, body);
+  const filteredChapters = selectedSet
+    ? job.epubSource.chapters.filter((_, idx) => selectedSet.has(idx))
+    : job.epubSource.chapters;
 
   const needsRebuild =
     newTitle !== job.epubSource.title ||
     newAuthor !== job.epubSource.author ||
-    Boolean(generatedCover);
+    Boolean(generatedCover) ||
+    Boolean(selectedSet);
 
   const buffer = needsRebuild
     ? buildEpub({
