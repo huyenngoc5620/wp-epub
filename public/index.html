@@ -764,16 +764,8 @@
         <div class="chapter-box-head">
           <span>Chọn chương tải (<span id="selectedChapterCount">0</span>/<span id="totalChapterCount">0</span>)</span>
           <div class="chapter-presets">
-            <button id="toggleRangeBtn" type="button" class="chip-btn">Nhập chương</button>
             <button id="toggleChListBtn" type="button" class="chip-btn">Danh sách</button>
           </div>
-        </div>
-        <div id="chapterRangeRow" class="chapter-range-row hidden">
-          <span style="font-size:0.8rem;color:var(--muted);">Từ</span>
-          <input id="rangeStartInput" type="number" min="1" value="1" />
-          <span style="font-size:0.8rem;color:var(--muted);">đến</span>
-          <input id="rangeEndInput" type="number" min="1" value="1" />
-          <button id="applyRangeBtn" type="button" class="chip-btn">Áp dụng</button>
         </div>
         <div id="chapterList" class="chapter-list hidden"></div>
         <div id="chapterSummary" class="chapter-summary"></div>
@@ -786,6 +778,10 @@
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
             <polyline points="7 10 12 15 17 10"/>
             <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <svg id="downloadedIcon" class="hidden" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-book-check preview-icon" aria-hidden="true">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>
+            <path d="m9 9.5 2 2 4-4"/>
           </svg>
           <span id="downloadBtnLabel">Đang xử lý...</span>
         </button>
@@ -1288,12 +1284,7 @@
     const chapterBox = document.getElementById('chapterBox');
     const selectedChapterCount = document.getElementById('selectedChapterCount');
     const totalChapterCount = document.getElementById('totalChapterCount');
-    const toggleRangeBtn = document.getElementById('toggleRangeBtn');
     const toggleChListBtn = document.getElementById('toggleChListBtn');
-    const chapterRangeRow = document.getElementById('chapterRangeRow');
-    const rangeStartInput = document.getElementById('rangeStartInput');
-    const rangeEndInput = document.getElementById('rangeEndInput');
-    const applyRangeBtn = document.getElementById('applyRangeBtn');
     const chapterListEl = document.getElementById('chapterList');
     const chapterSummary = document.getElementById('chapterSummary');
     const downloadBox = document.getElementById('downloadBox');
@@ -1311,6 +1302,7 @@
     const downloadBtnWrap = document.getElementById('downloadBtnWrap');
     const downloadSpinner = document.getElementById('downloadSpinner');
     const downloadIcon = document.getElementById('downloadIcon');
+    const downloadedIcon = document.getElementById('downloadedIcon');
     const downloadBtnLabel = document.getElementById('downloadBtnLabel');
     const retryBtn = document.getElementById('retryBtn');
     const cancelBtn = document.getElementById('cancelBtn');
@@ -1462,41 +1454,13 @@
       updateChapterSummaryText();
     }
 
-    toggleRangeBtn.addEventListener('click', () => {
-      const willShow = chapterRangeRow.classList.contains('hidden');
-      chapterRangeRow.classList.toggle('hidden', !willShow);
-      toggleRangeBtn.classList.toggle('active', willShow);
-      if (willShow) {
-        chapterListEl.classList.add('hidden');
-        toggleChListBtn.classList.remove('active');
-        rangeStartInput.focus();
-      }
-    });
-
     toggleChListBtn.addEventListener('click', () => {
       const willShow = chapterListEl.classList.contains('hidden');
       chapterListEl.classList.toggle('hidden', !willShow);
       toggleChListBtn.classList.toggle('active', willShow);
       if (willShow) {
-        chapterRangeRow.classList.add('hidden');
-        toggleRangeBtn.classList.remove('active');
-        renderChapterListUI();
+            renderChapterListUI();
       }
-    });
-
-    applyRangeBtn.addEventListener('click', () => {
-      const total = getEffectiveTotalChapters() || Number(rangeEndInput.max) || 1;
-      const start = Math.max(1, Math.min(total, parseInt(rangeStartInput.value, 10) || 1));
-      const end = Math.max(start, Math.min(total, parseInt(rangeEndInput.value, 10) || total));
-      rangeStartInput.value = String(start);
-      rangeEndInput.value = String(end);
-      activePreset = (start === 1 && end === total) ? 'all' : 'range';
-      if (jobChapters.length) {
-        selectedChapterIndices = new Set();
-        for (let i = start - 1; i < end; i++) selectedChapterIndices.add(i);
-        renderChapterListUI();
-      }
-      updateChapterSummaryText();
     });
 
     function getSelectedChaptersPayload() {
@@ -1956,9 +1920,11 @@
 
     function setDownloadBtnState(state, label) {
       const isLoading = state === 'loading';
+      const isDone = state === 'done';
       downloadBtn.disabled = isLoading;
       downloadSpinner.classList.toggle('hidden', !isLoading);
-      downloadIcon.classList.toggle('hidden', isLoading);
+      downloadIcon.classList.toggle('hidden', isLoading || isDone);
+      downloadedIcon.classList.toggle('hidden', !isDone);
       downloadBtnLabel.textContent = label;
     }
 
@@ -2013,6 +1979,9 @@
       setFileEditMode(false);
       if (lastJobData && !lastJobData.hasRealCover && lastJobData.coverChecked) {
         showGeneratedCover();
+      }
+      if (lastJobData && (lastJobData.epubReady || previewLoaded)) {
+        setDownloadBtnState('ready', 'Tải Epub');
       }
     }
 
@@ -2226,9 +2195,7 @@
       currentJobUrl = url;
       setFileEditMode(false);
       chapterBox.classList.add('hidden');
-      chapterRangeRow.classList.add('hidden');
       chapterListEl.classList.add('hidden');
-      toggleRangeBtn.classList.remove('active');
       toggleChListBtn.classList.remove('active');
       downloadBox.classList.add('hidden');
       downloadBtnWrap.classList.add('hidden');
@@ -2290,7 +2257,7 @@
           status: 'preview',
           completedChapters: 0,
           totalChapters: (data.chapters && data.chapters.length) || data.totalChapters || 0,
-          message: 'Đã lấy thông tin — hãy chỉnh sửa & chọn chương rồi bấm Tải',
+          message: 'Đã lấy thông tin',
           epubReady: false,
         }, data));
 
@@ -2396,10 +2363,10 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
+        setDownloadBtnState('done', 'Đã tải xong');
       } catch (err) {
         statusBadge.textContent = err.message;
         statusBadge.className = 'badge error';
-      } finally {
         setDownloadBtnState('ready', 'Tải Epub');
       }
     });
