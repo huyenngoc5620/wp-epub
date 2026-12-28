@@ -212,6 +212,7 @@
     }
     .btn-primary { background: var(--green); color: #fff; }
     .btn-primary:hover { background: var(--green-dark); }
+    
     .btn-secondary {
       background: #fff;
       color: var(--green);
@@ -223,17 +224,31 @@
       cursor: pointer;
       white-space: nowrap;
     }
+    
     .btn-outline-full {
       background: #fff;
       color: var(--text);
       border: 1.5px solid var(--border);
       margin-top: 8px;
     }
+    
     .btn-danger-outline {
       background: #fff;
       color: var(--err);
       border: 1.5px solid #e6b5b2;
     }
+    
+    .btn-green-underline {
+      background: none;
+      border: none;
+      border-bottom: 2px solid #2563eb; /* Độ dày và màu đường gạch */
+      color: #1E4D3A;
+      padding: 4px 2px; /* Tạo khoảng cách giữa chữ và đường gạch */
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
     /* Bookshelf section with wooden plank */
@@ -849,10 +864,10 @@
           <div id="templateStrip" class="tpl-strip"></div>
           <input id="uploadCoverInput" type="file" accept="image/*" class="hidden" />
 
-          <label class="field-label" for="coverTitleInput">Tên truyện trên bìa</label>
+          <label class="field-label" for="coverTitleInput">Tên truyện</label>
           <input id="coverTitleInput" type="text" style="margin-bottom:10px" />
 
-          <label class="field-label" for="coverAuthorInput">Tác giả trên bìa</label>
+          <label class="field-label" for="coverAuthorInput">Tác giả</label>
           <input id="coverAuthorInput" type="text" />
         </div>
 
@@ -893,7 +908,7 @@
           </div>
           <label style="display:flex;align-items:center;gap:8px;font-size:0.86rem;margin-bottom:14px;cursor:pointer">
             <input id="noDiacriticsChk" type="checkbox" />
-            <span>Bỏ dấu tiếng Việt (hợp với máy đọc sách cũ)</span>
+            <span>Bỏ dấu tiếng Việt</span>
           </label>
           <div class="book-summary" style="margin-bottom:14px">
             <div id="confirmCover" class="cover-thumb" style="width:64px"></div>
@@ -905,7 +920,7 @@
             </div>
           </div>
           <button id="startDownloadBtn" type="button" class="btn btn-primary">Tải truyện</button>
-          <button id="closeSheetBtn" type="button" class="btn btn-outline-full">Quay lại chỉnh tiếp</button>
+          <button id="closeSheetBtn" type="button" class="btn-green-underline">Quay lại</button>
         </div>
 
         <!-- Downloading -->
