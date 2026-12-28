@@ -2358,7 +2358,6 @@
         statusBadge.className = 'badge error';
         return;
       }
-      if (chSel) Object.assign(payload, chSel);
 
       // Nếu đang ở chế độ xem trước (chưa tải chương) -> bắt đầu tải & đóng gói đúng số chương đã chọn
       if (!lastJobData || !lastJobData.epubReady || lastJobData.status !== 'done') {

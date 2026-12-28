@@ -1134,16 +1134,16 @@ function resolveSelectedIndices(total, body = {}, allChapters = [], baseUrl = ''
         .map((url) => normalizeUrl(url, baseUrl || url) || String(url || '').trim())
         .filter(Boolean)
     );
-    if (selectedUrls.size === 0) return new Set();
-
-    const matched = new Set();
-    allChapters.forEach((chapter, index) => {
-      const normCh = normalizeUrl(chapter.url, baseUrl || chapter.url) || chapter.url;
-      if (selectedUrls.has(normCh) || selectedUrls.has(chapter.url)) {
-        matched.add(index);
-      }
-    });
-    return matched;
+    if (selectedUrls.size > 0 && Array.isArray(allChapters) && allChapters.length > 0) {
+      const matched = new Set();
+      allChapters.forEach((chapter, index) => {
+        const normCh = normalizeUrl(chapter.url, baseUrl || chapter.url) || chapter.url;
+        if (selectedUrls.has(normCh) || selectedUrls.has(chapter.url)) {
+          matched.add(index);
+        }
+      });
+      if (matched.size > 0) return matched;
+    }
   }
 
   if (Array.isArray(body.selectedChapterIndices)) {
@@ -1389,6 +1389,7 @@ async function runJob(job) {
 
       builtChapters.push({
         title: finalTitle,
+        url: ch.url,
         xhtml: htmlParts.filter(Boolean).join('\n'),
       });
       job.completedChapters = i + 1;
@@ -1711,8 +1712,20 @@ app.post('/api/jobs/:id/download', (req, res) => {
 
   const generatedCover = !job.hasRealCover ? parseGeneratedCoverDataUrl(body.coverDataUrl) : null;
 
-  const selectedSet = resolveSelectedIndices(job.epubSource.chapters.length, body);
-  const filteredChapters = selectedSet
+  // Khi tạo job đã lọc chương theo chapterSelection thì job.epubSource.chapters
+  // chỉ chứa đúng các chương đã tải, không lọc lại lần 2 để tránh rỗng chương.
+  const alreadyFilteredAtJob = Boolean(
+    job.chapterSelection && (
+      (Array.isArray(job.chapterSelection.selectedChapterUrls) && job.chapterSelection.selectedChapterUrls.length > 0) ||
+      (Array.isArray(job.chapterSelection.selectedChapterIndices) && job.chapterSelection.selectedChapterIndices.length > 0) ||
+      (Array.isArray(job.chapterSelection.selectedChapters) && job.chapterSelection.selectedChapters.length > 0) ||
+      (job.chapterSelection.chapterRange && typeof job.chapterSelection.chapterRange === 'object')
+    )
+  );
+  const selectedSet = alreadyFilteredAtJob
+    ? null
+    : resolveSelectedIndices(job.epubSource.chapters.length, body, job.epubSource.chapters, job.tocUrl);
+  const filteredChapters = selectedSet && selectedSet.size > 0
     ? job.epubSource.chapters.filter((_, idx) => selectedSet.has(idx))
     : job.epubSource.chapters;
 
