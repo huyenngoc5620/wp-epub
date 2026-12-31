@@ -20,8 +20,7 @@ const jobs = new Map();
 const previewCache = new Map();
 
 function nowTime() {
-  const d = new Date();
-  return d.toTimeString().slice(0, 8);
+  return new Date().toTimeString().slice(0, 8);
 }
 
 function sendJson(res, status, data) {
@@ -89,10 +88,7 @@ function escapeXml(str = "") {
 }
 
 function sanitizeFileName(name = "truyen.epub") {
-  const cleaned = String(name)
-    .replace(/[\\/:*?"<>|]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  const cleaned = String(name).replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
   const base = cleaned.replace(/\.epub$/i, "") || "truyen";
   return `${base}.epub`;
 }
@@ -132,6 +128,51 @@ function extractMeta(html, names) {
   return "";
 }
 
+function extractAuthorFromHtml(html) {
+  const metaAuthor = extractMeta(html, ["author", "book:author", "article:author"]);
+  if (metaAuthor && !/^https?:\/\//i.test(metaAuthor)) {
+    return metaAuthor.trim();
+  }
+
+  const textLines = stripTags(html)
+    .split(/\n+/)
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+
+  for (const line of textLines) {
+    const m = line.match(/^(?:tác giả|author)\s*[:：\-–—]\s*(.+)$/i);
+    if (m && m[1]) {
+      const cleaned = m[1]
+        .split(/\s+(?:nguồn|source|thể loại|tình trạng|editor|beta|trans|convert)\s*[:：]/i)[0]
+        .trim();
+      if (cleaned.length >= 2 && cleaned.length <= 80) {
+        return cleaned;
+      }
+    }
+  }
+  return "Không rõ";
+}
+
+function extractCoverFromHtml(html, baseUrl) {
+  const metaCover = extractMeta(html, ["og:image", "twitter:image"]);
+  if (metaCover) return resolveUrl(baseUrl, metaCover);
+
+  const contentMatch =
+    html.match(/<div[^>]+class=["'][^"']*(?:entry-content|post-content|article-content)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i) ||
+    html.match(/<article[^>]*>([\s\S]*?)<\/article>/i);
+  const scope = contentMatch ? contentMatch[1] : html;
+
+  const imgRe = /<img[^>]+(?:data-orig-file|data-lazy-src|src)=["']([^"']+)["'][^>]*>/gi;
+  let m;
+  while ((m = imgRe.exec(scope)) !== null) {
+    const src = resolveUrl(baseUrl, decodeHtmlEntities(m[1]));
+    if (!src) continue;
+    if (/(gravatar|emoji|icon|avatar|smiley|logo)/i.test(src)) continue;
+    return src;
+  }
+  return "";
+}
+
 function resolveUrl(base, href) {
   try {
     return new URL(href, base).toString();
@@ -151,11 +192,9 @@ function extractChaptersFromHtml(html, baseUrl) {
     const text = stripTags(m[2]).replace(/\s+/g, " ").trim();
     if (!text || text.length > 140) continue;
     const looksLikeChapter =
-      /(chương|chuong|chapter|ch\.?\s*\d+|hồi|quyển|phần|ngoại truyện|phiên ngoại|ep\.?\s*\d+|vol\.?\s*\d+)/i.test(
-        text
-      ) || /\/(chuong|chapter|chap|c)-?\d+/i.test(abs);
-    if (!looksLikeChapter) continue;
-    if (seen.has(abs)) continue;
+      /(chương|chuong|chapter|ch\.?\s*\d+|hồi|quyển|phần|ngoại truyện|phiên ngoại|ep\.?\s*\d+|vol\.?\s*\d+)/i.test(text) ||
+      /\/(chuong|chapter|chap|c)-?\d+/i.test(abs);
+    if (!looksLikeChapter || seen.has(abs)) continue;
     seen.add(abs);
     chapters.push({ title: text, url: abs });
   }
@@ -177,21 +216,15 @@ function extractChapterBody(html) {
     }
   }
   if (!raw) raw = html;
-
-  const paragraphs = stripTags(raw)
+  return stripTags(raw)
     .split(/\n+/)
     .map((p) => p.trim())
     .filter((p) => p.length > 0 && !/^(bình luận|đăng nhập|chia sẻ|theo dõi|quảng cáo)/i.test(p));
-
-  return paragraphs;
 }
 
 function detectPasswordForm(html, pageUrl) {
   const hasPasswordInput = /<input[^>]+type=["']password["'][^>]*>/i.test(html);
-  const mentionsPassword =
-    /(nhập mật khẩu|mật khẩu chương|password protected|protected post|khóa mật khẩu)/i.test(
-      stripTags(html)
-    );
+  const mentionsPassword = /(nhập mật khẩu|mật khẩu chương|password protected|protected post|khóa mật khẩu)/i.test(stripTags(html));
   if (!hasPasswordInput && !mentionsPassword) return null;
 
   const formMatch = html.match(/<form([^>]*)>([\s\S]*?)<\/form>/i);
@@ -218,14 +251,10 @@ function detectPasswordForm(html, pageUrl) {
       const type = (typeM?.[1] || "text").toLowerCase();
       const name = nameM?.[1] || "";
       if (!name) continue;
-      if (type === "password") {
-        passwordField = name;
-      } else if (type === "hidden") {
-        hiddenFields[name] = decodeHtmlEntities(valM?.[1] || "");
-      }
+      if (type === "password") passwordField = name;
+      else if (type === "hidden") hiddenFields[name] = decodeHtmlEntities(valM?.[1] || "");
     }
   }
-
   return { action, method, passwordField, hiddenFields };
 }
 
@@ -254,12 +283,9 @@ async function fetchCoverBuffer(coverUrl) {
   }
 }
 
-// Minimal ZIP store creator (no external dependencies)
 function crc32(buf) {
   let c = -1;
-  for (let i = 0; i < buf.length; i++) {
-    c = (c >>> 8) ^ CRC_TABLE[(c ^ buf[i]) & 0xff];
-  }
+  for (let i = 0; i < buf.length; i++) c = (c >>> 8) ^ CRC_TABLE[(c ^ buf[i]) & 0xff];
   return (c ^ -1) >>> 0;
 }
 const CRC_TABLE = (() => {
@@ -288,15 +314,12 @@ function buildZip(entries) {
     const localHeader = Buffer.alloc(30);
     localHeader.writeUInt32LE(0x04034b50, 0);
     localHeader.writeUInt16LE(20, 4);
-    localHeader.writeUInt16LE(0x0800, 6); // UTF-8
+    localHeader.writeUInt16LE(0x0800, 6);
     localHeader.writeUInt16LE(method, 8);
-    localHeader.writeUInt16LE(0, 10);
-    localHeader.writeUInt16LE(0, 12);
     localHeader.writeUInt32LE(crc, 14);
     localHeader.writeUInt32LE(payload.length, 18);
     localHeader.writeUInt32LE(dataBuf.length, 22);
     localHeader.writeUInt16LE(nameBuf.length, 26);
-    localHeader.writeUInt16LE(0, 28);
 
     localParts.push(localHeader, nameBuf, payload);
 
@@ -306,17 +329,10 @@ function buildZip(entries) {
     centralHeader.writeUInt16LE(20, 6);
     centralHeader.writeUInt16LE(0x0800, 8);
     centralHeader.writeUInt16LE(method, 10);
-    centralHeader.writeUInt16LE(0, 12);
-    centralHeader.writeUInt16LE(0, 14);
     centralHeader.writeUInt32LE(crc, 16);
     centralHeader.writeUInt32LE(payload.length, 20);
     centralHeader.writeUInt32LE(dataBuf.length, 24);
     centralHeader.writeUInt16LE(nameBuf.length, 28);
-    centralHeader.writeUInt16LE(0, 30);
-    centralHeader.writeUInt16LE(0, 32);
-    centralHeader.writeUInt16LE(0, 34);
-    centralHeader.writeUInt16LE(0, 36);
-    centralHeader.writeUInt32LE(0, 38);
     centralHeader.writeUInt32LE(offset, 42);
 
     centralParts.push(centralHeader, nameBuf);
@@ -326,13 +342,10 @@ function buildZip(entries) {
   const centralBuf = Buffer.concat(centralParts);
   const endRecord = Buffer.alloc(22);
   endRecord.writeUInt32LE(0x06054b50, 0);
-  endRecord.writeUInt16LE(0, 4);
-  endRecord.writeUInt16LE(0, 6);
   endRecord.writeUInt16LE(entries.length, 8);
   endRecord.writeUInt16LE(entries.length, 10);
   endRecord.writeUInt32LE(centralBuf.length, 12);
   endRecord.writeUInt32LE(offset, 16);
-  endRecord.writeUInt16LE(0, 20);
 
   return Buffer.concat([...localParts, centralBuf, endRecord]);
 }
@@ -343,20 +356,11 @@ function buildEpubBuffer({ title, author, synopsis, chapters, cover }) {
     { name: "mimetype", data: "application/epub+zip", compress: false },
     {
       name: "META-INF/container.xml",
-      data: `<?xml version="1.0" encoding="UTF-8"?>
-<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
-  <rootfiles>
-    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
-  </rootfiles>
-</container>`,
+      data: `<?xml version="1.0" encoding="UTF-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`,
     },
     {
       name: "OEBPS/style.css",
-      data: `body { font-family: serif; line-height: 1.7; margin: 1.2em; color: #222; }
-h1, h2 { text-align: center; line-height: 1.35; margin-bottom: 1em; }
-p { text-indent: 1.5em; margin: 0 0 0.7em; }
-.cover-wrap { text-align: center; margin: 0; padding: 0; }
-.cover-wrap img { max-width: 100%; height: auto; }`,
+      data: `body { font-family: serif; line-height: 1.7; margin: 1.2em; color: #222; } h1, h2 { text-align: center; line-height: 1.35; margin-bottom: 1em; } p { text-indent: 1.5em; margin: 0 0 0.7em; } .cover-wrap { text-align: center; margin: 0; padding: 0; } .cover-wrap img { max-width: 100%; height: auto; }`,
     },
   ];
 
@@ -374,12 +378,7 @@ p { text-indent: 1.5em; margin: 0 0 0.7em; }
     manifestItems.push(`<item id="cover-img" href="${coverPath}" media-type="${cover.mime}" properties="cover-image"/>`);
     entries.push({
       name: "OEBPS/cover.xhtml",
-      data: `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml">
-<head><title>Bìa sách</title><link rel="stylesheet" href="style.css"/></head>
-<body><div class="cover-wrap"><img src="${coverPath}" alt="Cover"/></div></body>
-</html>`,
+      data: `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Bìa sách</title><link rel="stylesheet" href="style.css"/></head><body><div class="cover-wrap"><img src="${coverPath}" alt="Cover"/></div></body></html>`,
     });
     manifestItems.push(`<item id="cover-page" href="cover.xhtml" media-type="application/xhtml+xml"/>`);
     spineItems.push(`<itemref idref="cover-page"/>`);
@@ -387,21 +386,7 @@ p { text-indent: 1.5em; margin: 0 0 0.7em; }
 
   entries.push({
     name: "OEBPS/intro.xhtml",
-    data: `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml">
-<head><title>${escapeXml(title)}</title><link rel="stylesheet" href="style.css"/></head>
-<body>
-  <h1>${escapeXml(title)}</h1>
-  <p style="text-indent:0;text-align:center"><strong>Tác giả:</strong> ${escapeXml(author)}</p>
-  <hr/>
-  ${String(synopsis || "")
-    .split(/\n+/)
-    .filter(Boolean)
-    .map((p) => `<p>${escapeXml(p.trim())}</p>`)
-    .join("\n")}
-</body>
-</html>`,
+    data: `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml"><head><title>${escapeXml(title)}</title><link rel="stylesheet" href="style.css"/></head><body><h1>${escapeXml(title)}</h1><p style="text-indent:0;text-align:center"><strong>Tác giả:</strong> ${escapeXml(author)}</p><hr/>${String(synopsis || "").split(/\n+/).filter(Boolean).map((p) => `<p>${escapeXml(p.trim())}</p>`).join("\n")}</body></html>`,
   });
   manifestItems.push(`<item id="intro" href="intro.xhtml" media-type="application/xhtml+xml"/>`);
   spineItems.push(`<itemref idref="intro"/>`);
@@ -409,86 +394,29 @@ p { text-indent: 1.5em; margin: 0 0 0.7em; }
   chapters.forEach((ch, idx) => {
     const file = `chapter_${String(idx + 1).padStart(4, "0")}.xhtml`;
     const id = `ch_${idx + 1}`;
-    const paras = (ch.paragraphs && ch.paragraphs.length ? ch.paragraphs : ["(Không có nội dung)"]).map(
-      (p) => `<p>${escapeXml(p)}</p>`
-    );
+    const paras = (ch.paragraphs && ch.paragraphs.length ? ch.paragraphs : ["(Không có nội dung)"]).map((p) => `<p>${escapeXml(p)}</p>`);
     entries.push({
       name: `OEBPS/${file}`,
-      data: `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml">
-<head><title>${escapeXml(ch.title)}</title><link rel="stylesheet" href="style.css"/></head>
-<body>
-  <h2>${escapeXml(ch.title)}</h2>
-  ${paras.join("\n")}
-</body>
-</html>`,
+      data: `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml"><head><title>${escapeXml(ch.title)}</title><link rel="stylesheet" href="style.css"/></head><body><h2>${escapeXml(ch.title)}</h2>${paras.join("\n")}</body></html>`,
     });
     manifestItems.push(`<item id="${id}" href="${file}" media-type="application/xhtml+xml"/>`);
     spineItems.push(`<itemref idref="${id}"/>`);
-    navPoints.push(
-      `<li><a href="${file}">${escapeXml(ch.title)}</a></li>`
-    );
+    navPoints.push(`<li><a href="${file}">${escapeXml(ch.title)}</a></li>`);
   });
 
   entries.push({
     name: "OEBPS/nav.xhtml",
-    data: `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
-<head><title>Mục lục</title></head>
-<body>
-  <nav epub:type="toc" id="toc">
-    <h1>Mục lục</h1>
-    <ol>
-      <li><a href="intro.xhtml">Giới thiệu</a></li>
-      ${navPoints.join("\n      ")}
-    </ol>
-  </nav>
-</body>
-</html>`,
+    data: `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Mục lục</title></head><body><nav epub:type="toc" id="toc"><h1>Mục lục</h1><ol><li><a href="intro.xhtml">Giới thiệu</a></li>${navPoints.join("\n")}</ol></nav></body></html>`,
   });
 
   entries.push({
     name: "OEBPS/toc.ncx",
-    data: `<?xml version="1.0" encoding="UTF-8"?>
-<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
-  <head><meta name="dtb:uid" content="${uid}"/></head>
-  <docTitle><text>${escapeXml(title)}</text></docTitle>
-  <navMap>
-    <navPoint id="navPoint-1" playOrder="1">
-      <navLabel><text>Giới thiệu</text></navLabel>
-      <content src="intro.xhtml"/>
-    </navPoint>
-    ${chapters
-      .map(
-        (ch, i) => `<navPoint id="navPoint-${i + 2}" playOrder="${i + 2}">
-      <navLabel><text>${escapeXml(ch.title)}</text></navLabel>
-      <content src="chapter_${String(i + 1).padStart(4, "0")}.xhtml"/>
-    </navPoint>`
-      )
-      .join("\n    ")}
-  </navMap>
-</ncx>`,
+    data: `<?xml version="1.0" encoding="UTF-8"?>\n<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${uid}"/></head><docTitle><text>${escapeXml(title)}</text></docTitle><navMap><navPoint id="navPoint-1" playOrder="1"><navLabel><text>Giới thiệu</text></navLabel><content src="intro.xhtml"/></navPoint>${chapters.map((ch, i) => `<navPoint id="navPoint-${i + 2}" playOrder="${i + 2}"><navLabel><text>${escapeXml(ch.title)}</text></navLabel><content src="chapter_${String(i + 1).padStart(4, "0")}.xhtml"/></navPoint>`).join("\n")}</navMap></ncx>`,
   });
 
   entries.push({
     name: "OEBPS/content.opf",
-    data: `<?xml version="1.0" encoding="UTF-8"?>
-<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="BookId">
-  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-    <dc:identifier id="BookId">${uid}</dc:identifier>
-    <dc:title>${escapeXml(title)}</dc:title>
-    <dc:creator>${escapeXml(author)}</dc:creator>
-    <dc:language>vi</dc:language>
-  </metadata>
-  <manifest>
-    ${manifestItems.join("\n    ")}
-  </manifest>
-  <spine toc="ncx">
-    ${spineItems.join("\n    ")}
-  </spine>
-</package>`,
+    data: `<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="BookId"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="BookId">${uid}</dc:identifier><dc:title>${escapeXml(title)}</dc:title><dc:creator>${escapeXml(author)}</dc:creator><dc:language>vi</dc:language></metadata><manifest>${manifestItems.join("\n")}</manifest><spine toc="ncx">${spineItems.join("\n")}</spine></package>`,
   });
 
   return buildZip(entries);
@@ -512,50 +440,24 @@ async function fetchStoryPreview(rawUrl) {
 
   const rawTitle =
     extractMeta(html, ["og:title", "twitter:title"]) ||
-    (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1]
-      ? stripTags(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)[1])
-      : "") ||
-    (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]
-      ? stripTags(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)[1])
-      : "Truyện chưa rõ tên");
+    (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ? stripTags(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)[1]) : "") ||
+    (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ? stripTags(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)[1]) : "Truyện chưa rõ tên");
 
   const bookTitle = rawTitle.replace(/\s*[-|–—]\s*(mục lục|chương|truyện).*$/i, "").trim() || rawTitle;
-  const author =
-    extractMeta(html, ["author", "book:author", "article:author"]) ||
-    (html.match(/(?:tác giả|author)[:\s<\/a-z]+([^<\n]{2,60})/i)?.[1]
-      ? stripTags(html.match(/(?:tác giả|author)[:\s<\/a-z]+([^<\n]{2,60})/i)[1]).trim()
-      : "Không rõ");
+  const author = extractAuthorFromHtml(html);
 
   const synopsisText =
     extractMeta(html, ["description", "og:description"]) ||
-    stripTags(
-      html.match(
-        /<div[^>]*(?:id|class)=["'][^"']*(?:desc|intro|summary|synopsis|gioi-thieu)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i
-      )?.[1] || ""
-    ).slice(0, 1500);
+    stripTags(html.match(/<div[^>]*(?:id|class)=["'][^"']*(?:desc|intro|summary|synopsis|gioi-thieu)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1] || "").slice(0, 1500);
 
-  const coverRaw = extractMeta(html, ["og:image", "twitter:image"]);
-  const coverUrl = coverRaw ? resolveUrl(url, coverRaw) : "";
+  const coverUrl = extractCoverFromHtml(html, url);
   const coverObj = await fetchCoverBuffer(coverUrl);
 
   const chapters = extractChaptersFromHtml(html, url);
-  if (!chapters.length) {
-    chapters.push({ title: bookTitle, url });
-  }
+  if (!chapters.length) chapters.push({ title: bookTitle, url });
 
   logs.push(`[${nowTime()}] Tìm thấy ${chapters.length} mục chương.`);
-  const data = {
-    url,
-    bookTitle,
-    author,
-    synopsisText,
-    coverUrl,
-    hasRealCover: Boolean(coverObj),
-    cover: coverObj,
-    totalChapters: chapters.length,
-    chapters,
-    logs,
-  };
+  const data = { url, bookTitle, author, synopsisText, coverUrl, hasRealCover: Boolean(coverObj), cover: coverObj, totalChapters: chapters.length, chapters, logs };
   previewCache.set(url, { ts: Date.now(), data });
   return data;
 }
@@ -634,13 +536,8 @@ function serveStaticFile(req, res, pathname) {
 
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     const coverCandidate = path.join(COVERS_DIR, path.basename(safePath));
-    if (pathname.startsWith("/covers/") && fs.existsSync(coverCandidate)) {
-      filePath = coverCandidate;
-    } else {
-      res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-      res.end("Not found");
-      return;
-    }
+    if (pathname.startsWith("/covers/") && fs.existsSync(coverCandidate)) filePath = coverCandidate;
+    else { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); res.end("Not found"); return; }
   }
 
   const ext = path.extname(filePath).toLowerCase();
@@ -664,19 +561,28 @@ const server = http.createServer(async (req, res) => {
   const pathname = parsedUrl.pathname;
 
   try {
+    if (req.method === "GET" && pathname === "/api/cover-proxy") {
+      const target = parsedUrl.searchParams.get("url");
+      if (!target) { res.writeHead(400); return res.end("Missing url"); }
+      const coverObj = await fetchCoverBuffer(normalizeUrl(target));
+      if (!coverObj) { res.writeHead(404); return res.end("Cover not found"); }
+      res.writeHead(200, {
+        "Content-Type": coverObj.mime,
+        "Content-Length": coverObj.buffer.length,
+        "Cache-Control": "public, max-age=3600",
+        "Access-Control-Allow-Origin": "*",
+      });
+      return res.end(coverObj.buffer);
+    }
+
     if (req.method === "POST" && pathname === "/api/preview") {
       const body = JSON.parse((await readBody(req)) || "{}");
       const preview = await fetchStoryPreview(body.url);
       return sendJson(res, 200, {
-        url: preview.url,
-        bookTitle: preview.bookTitle,
-        author: preview.author,
-        synopsisText: preview.synopsisText,
-        coverUrl: preview.coverUrl,
-        hasRealCover: preview.hasRealCover,
-        totalChapters: preview.totalChapters,
-        chapters: preview.chapters,
-        logs: preview.logs,
+        url: preview.url, bookTitle: preview.bookTitle, author: preview.author,
+        synopsisText: preview.synopsisText, coverUrl: preview.coverUrl,
+        hasRealCover: preview.hasRealCover, totalChapters: preview.totalChapters,
+        chapters: preview.chapters, logs: preview.logs,
       });
     }
 
@@ -691,32 +597,21 @@ const server = http.createServer(async (req, res) => {
       const uploadedCover = parseDataUrlImage(body.coverDataUrl);
 
       const job = {
-        id: jobId,
-        url: preview.url,
+        id: jobId, url: preview.url,
         bookTitle: (body.title || preview.bookTitle).trim(),
         author: (body.author || preview.author).trim(),
-        synopsisText: preview.synopsisText,
-        hasRealCover: preview.hasRealCover,
+        synopsisText: preview.synopsisText, hasRealCover: preview.hasRealCover,
         cover: uploadedCover || preview.cover || null,
-        allChapters: preview.chapters,
-        selectedChapterIndices,
-        totalChapters: selectedChapterIndices.length,
-        completedChapters: 0,
+        allChapters: preview.chapters, selectedChapterIndices,
+        totalChapters: selectedChapterIndices.length, completedChapters: 0,
         fetchedChapters: new Array(selectedChapterIndices.length),
-        status: "queued",
-        message: "Đang xếp hàng...",
-        epubReady: false,
-        cancelRequested: false,
-        passwordPrompt: null,
+        status: "queued", message: "Đang xếp hàng...", epubReady: false,
+        cancelRequested: false, passwordPrompt: null,
         logs: [...preview.logs, `[${nowTime()}] Khởi tạo job tải ${selectedChapterIndices.length} chương.`],
       };
 
       jobs.set(jobId, job);
-      runJob(job).catch((err) => {
-        job.status = "error";
-        job.message = err.message;
-      });
-
+      runJob(job).catch((err) => { job.status = "error"; job.message = err.message; });
       return sendJson(res, 200, { jobId });
     }
 
@@ -729,41 +624,26 @@ const server = http.createServer(async (req, res) => {
 
       if (req.method === "GET" && !action) {
         return sendJson(res, 200, {
-          jobId: job.id,
-          bookTitle: job.bookTitle,
-          author: job.author,
-          hasRealCover: job.hasRealCover,
-          status: job.status,
-          message: job.message,
-          totalChapters: job.totalChapters,
-          completedChapters: job.completedChapters,
-          epubReady: job.epubReady,
-          passwordPrompt: job.passwordPrompt
-            ? {
-                chapterIndex: job.passwordPrompt.chapterIndex,
-                chapterTitle: job.passwordPrompt.chapterTitle,
-                error: job.passwordPrompt.error,
-              }
-            : null,
+          jobId: job.id, bookTitle: job.bookTitle, author: job.author, hasRealCover: job.hasRealCover,
+          status: job.status, message: job.message, totalChapters: job.totalChapters,
+          completedChapters: job.completedChapters, epubReady: job.epubReady,
+          passwordPrompt: job.passwordPrompt ? {
+            chapterIndex: job.passwordPrompt.chapterIndex,
+            chapterTitle: job.passwordPrompt.chapterTitle,
+            error: job.passwordPrompt.error,
+          } : null,
           logs: job.logs,
         });
       }
 
-      if (req.method === "POST" && action === "cancel") {
-        job.cancelRequested = true;
-        return sendJson(res, 200, { ok: true });
-      }
+      if (req.method === "POST" && action === "cancel") { job.cancelRequested = true; return sendJson(res, 200, { ok: true }); }
 
       if (req.method === "POST" && action === "password") {
         const body = JSON.parse((await readBody(req)) || "{}");
         const pw = String(body.password || "");
         if (!pw) return sendJson(res, 400, { accepted: false, message: "Vui lòng nhập mật khẩu." });
-        job.status = "running";
-        job.cancelRequested = false;
-        runJob(job, pw).catch((err) => {
-          job.status = "error";
-          job.message = err.message;
-        });
+        job.status = "running"; job.cancelRequested = false;
+        runJob(job, pw).catch((err) => { job.status = "error"; job.message = err.message; });
         return sendJson(res, 200, { accepted: true });
       }
 
@@ -773,18 +653,9 @@ const server = http.createServer(async (req, res) => {
         const title = (body.title || job.bookTitle).trim();
         const author = (body.author || job.author).trim();
         const overrideCover = parseDataUrlImage(body.coverDataUrl);
-
-        // Prefer custom/edited cover from client when provided; fallback to job.cover
         const coverToUse = overrideCover || job.cover || null;
 
-        const epubBuffer = buildEpubBuffer({
-          title,
-          author,
-          synopsis: job.synopsisText,
-          chapters: job.fetchedChapters.filter(Boolean),
-          cover: coverToUse,
-        });
-
+        const epubBuffer = buildEpubBuffer({ title, author, synopsis: job.synopsisText, chapters: job.fetchedChapters.filter(Boolean), cover: coverToUse });
         res.writeHead(200, {
           "Content-Type": "application/epub+zip",
           "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`,
@@ -795,15 +666,10 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
-    if (req.method === "GET") {
-      return serveStaticFile(req, res, pathname);
-    }
-
-    res.writeHead(405);
-    res.end("Method not allowed");
+    if (req.method === "GET") return serveStaticFile(req, res, pathname);
+    res.writeHead(405); res.end("Method not allowed");
   } catch (err) {
-    const status = err.statusCode || 500;
-    return sendJson(res, status, { error: err.message || "Lỗi máy chủ." });
+    return sendJson(res, err.statusCode || 500, { error: err.message || "Lỗi máy chủ." });
   }
 });
 
