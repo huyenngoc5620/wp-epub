@@ -54,6 +54,11 @@ function readBody(req, limitBytes = 12 * 1024 * 1024) {
 function decodeHtmlEntities(str = "") {
   return String(str)
     .replace(/&nbsp;/gi, " ")
+    .replace(/&hellip;/gi, "…")
+    .replace(/&mdash;/gi, "—")
+    .replace(/&ndash;/gi, "–")
+    .replace(/&laquo;/gi, "«")
+    .replace(/&raquo;/gi, "»")
     .replace(/&amp;/gi, "&")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
@@ -69,7 +74,7 @@ function stripTags(html = "") {
       .replace(/<script[\s\S]*?<\/script>/gi, "")
       .replace(/<style[\s\S]*?<\/style>/gi, "")
       .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<\/(p|div|h[1-6]|li|blockquote|tr)>/gi, "\n")
+      .replace(/<\/(p|div|h[1-6]|li|blockquote|tr|hr)>/gi, "\n")
       .replace(/<[^>]+>/g, "")
   )
     .replace(/\r/g, "")
@@ -143,7 +148,7 @@ function extractAuthorFromHtml(html) {
     const m = line.match(/^(?:tác giả|author)\s*[:：\-–—]\s*(.+)$/i);
     if (m && m[1]) {
       const cleaned = m[1]
-        .split(/\s+(?:nguồn|source|thể loại|tình trạng|editor|beta|trans|convert)\s*[:：]/i)[0]
+        .split(/\s+(?:nguồn|source|thể loại|tình trạng|độ dài|edit|editor|beta|trans|convert)\s*[:：]/i)[0]
         .trim();
       if (cleaned.length >= 2 && cleaned.length <= 80) {
         return cleaned;
@@ -151,26 +156,6 @@ function extractAuthorFromHtml(html) {
     }
   }
   return "Không rõ";
-}
-
-function extractCoverFromHtml(html, baseUrl) {
-  const metaCover = extractMeta(html, ["og:image", "twitter:image"]);
-  if (metaCover) return resolveUrl(baseUrl, metaCover);
-
-  const contentMatch =
-    html.match(/<div[^>]+class=["'][^"']*(?:entry-content|post-content|article-content)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i) ||
-    html.match(/<article[^>]*>([\s\S]*?)<\/article>/i);
-  const scope = contentMatch ? contentMatch[1] : html;
-
-  const imgRe = /<img[^>]+(?:data-orig-file|data-lazy-src|src)=["']([^"']+)["'][^>]*>/gi;
-  let m;
-  while ((m = imgRe.exec(scope)) !== null) {
-    const src = resolveUrl(baseUrl, decodeHtmlEntities(m[1]));
-    if (!src) continue;
-    if (/(gravatar|emoji|icon|avatar|smiley|logo)/i.test(src)) continue;
-    return src;
-  }
-  return "";
 }
 
 function resolveUrl(base, href) {
@@ -181,24 +166,139 @@ function resolveUrl(base, href) {
   }
 }
 
+function extractCoverFromHtml(html, baseUrl) {
+  const contentMatch =
+    html.match(/<div[^>]+class=["'][^"']*(?:entry-content|post-content|article-content)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i) ||
+    html.match(/<article[^>]*>([\s\S]*?)<\/article>/i);
+  const scope = contentMatch ? contentMatch[1] : html;
+
+  const imgRe = /<img[^>]+(?:data-orig-file|data-lazy-src|src)=["']([^"']+)["'][^>]*>/gi;
+  let m;
+  while ((m = imgRe.exec(scope)) !== null) {
+    const src = resolveUrl(baseUrl, decodeHtmlEntities(m[1]));
+    if (!src) continue;
+    if (/(gravatar|emoji|icon|avatar|smiley|logo|wp-content\/plugins)/i.test(src)) continue;
+    return src;
+  }
+
+  const metaCover = extractMeta(html, ["og:image", "twitter:image"]);
+  if (metaCover) return resolveUrl(baseUrl, metaCover);
+  return "";
+}
+
+function extractSynopsisFromHtml(html) {
+  const contentMatch =
+    html.match(/<div[^>]+class=["'][^"']*(?:entry-content|post-content|article-content)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i) ||
+    html.match(/<article[^>]*>([\s\S]*?)<\/article>/i);
+  const scope = contentMatch ? contentMatch[1] : html;
+
+  let text = stripTags(scope);
+  // Cắt tại mốc mục lục nếu trang liệt kê mục lục ngay bên dưới văn án
+  const cutMatch = text.match(/\n(?:mục lục|danh sách chương|mục lục chương|table of contents)\b/i);
+  if (cutMatch && typeof cutMatch.index === "number" && cutMatch.index > 150) {
+    text = text.slice(0, cutMatch.index).trim();
+  }
+  if (text.length > 80) return text.slice(0, 12000);
+
+  const metaDesc = extractMeta(html, ["description", "og:description"]);
+  return metaDesc || "";
+}
+
 function extractChaptersFromHtml(html, baseUrl) {
   const seen = new Set();
   const chapters = [];
+  const baseObj = new URL(baseUrl);
+  const basePath = baseObj.pathname.replace(/\/+$/, "");
+
+  const contentMatch =
+    html.match(/<div[^>]+class=["'][^"']*(?:entry-content|post-content|article-content)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i) ||
+    html.match(/<article[^>]*>([\s\S]*?)<\/article>/i);
+  const scope = contentMatch ? contentMatch[1] : html;
+
   const anchorRe = /<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
-  while ((m = anchorRe.exec(html)) !== null) {
+  while ((m = anchorRe.exec(scope)) !== null) {
     const abs = resolveUrl(baseUrl, m[1]);
     if (!abs || abs === baseUrl || abs.includes("#")) continue;
+    let absObj;
+    try {
+      absObj = new URL(abs);
+    } catch {
+      continue;
+    }
+    if (absObj.hostname !== baseObj.hostname) continue;
+    if (/(category|tag|author|page|feed|wp-login|wp-admin|comments)/i.test(absObj.pathname)) continue;
+
     const text = stripTags(m[2]).replace(/\s+/g, " ").trim();
-    if (!text || text.length > 140) continue;
+    if (!text || text.length > 160) continue;
+
+    const isChildOfStory = basePath && basePath !== "/" && absObj.pathname.startsWith(basePath + "/");
     const looksLikeChapter =
-      /(chương|chuong|chapter|ch\.?\s*\d+|hồi|quyển|phần|ngoại truyện|phiên ngoại|ep\.?\s*\d+|vol\.?\s*\d+)/i.test(text) ||
-      /\/(chuong|chapter|chap|c)-?\d+/i.test(abs);
+      isChildOfStory ||
+      /(chương|chuong|chapter|ch\.?\s*\d+|hồi|quyển|phần|ngoại truyện|phiên ngoại|phúc lợi|ep\.?\s*\d+|vol\.?\s*\d+)/i.test(text) ||
+      /\/(chuong|chapter|chap|c)-?\d+/i.test(absObj.pathname);
+
     if (!looksLikeChapter || seen.has(abs)) continue;
     seen.add(abs);
     chapters.push({ title: text, url: abs });
   }
-  return chapters.slice(0, 600);
+  return chapters.slice(0, 1200);
+}
+
+async function discoverPaginatedChapters(baseUrl, initialHtml, logs) {
+  let chapters = extractChaptersFromHtml(initialHtml, baseUrl);
+  const baseObj = new URL(baseUrl);
+  const basePath = baseObj.pathname.replace(/\/+$/, "");
+
+  // Tìm link phân trang WordPress (ví dụ /page/2/, ?page=2, "Mục lục đầy đủ", "Xem tất cả")
+  const extraUrls = new Set();
+  const linkRe = /<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let m;
+  while ((m = linkRe.exec(initialHtml)) !== null) {
+    const abs = resolveUrl(baseUrl, m[1]);
+    if (!abs || abs === baseUrl) continue;
+    let u;
+    try {
+      u = new URL(abs);
+    } catch {
+      continue;
+    }
+    if (u.hostname !== baseObj.hostname) continue;
+    const label = stripTags(m[2]).toLowerCase();
+    const isPagination =
+      /\/page\/\d+\/?$/i.test(u.pathname) ||
+      /[?&](page|paged|cpage)=\d+/i.test(u.search) ||
+      /(mục lục|danh sách|xem thêm|trang sau|next|older)/i.test(label);
+    if (isPagination && (!basePath || u.pathname.startsWith(basePath) || label.includes("mục lục"))) {
+      extraUrls.add(abs);
+    }
+  }
+
+  const seenUrls = new Set(chapters.map((c) => c.url));
+  let checked = 0;
+  for (const pageUrl of extraUrls) {
+    if (checked >= 12) break;
+    checked++;
+    try {
+      const r = await fetchWithTimeout(pageUrl, {}, 12000);
+      if (!r.ok) continue;
+      const h = await r.text();
+      const more = extractChaptersFromHtml(h, pageUrl);
+      for (const ch of more) {
+        if (!seenUrls.has(ch.url)) {
+          seenUrls.add(ch.url);
+          chapters.push(ch);
+        }
+      }
+    } catch {
+      // bỏ qua trang phụ lỗi
+    }
+  }
+
+  if (checked > 0) {
+    logs.push(`[${nowTime()}] Đã quét thêm ${checked} trang mục lục phụ.`);
+  }
+  return chapters;
 }
 
 function extractChapterBody(html) {
@@ -445,15 +545,11 @@ async function fetchStoryPreview(rawUrl) {
 
   const bookTitle = rawTitle.replace(/\s*[-|–—]\s*(mục lục|chương|truyện).*$/i, "").trim() || rawTitle;
   const author = extractAuthorFromHtml(html);
-
-  const synopsisText =
-    extractMeta(html, ["description", "og:description"]) ||
-    stripTags(html.match(/<div[^>]*(?:id|class)=["'][^"']*(?:desc|intro|summary|synopsis|gioi-thieu)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1] || "").slice(0, 1500);
-
+  const synopsisText = extractSynopsisFromHtml(html);
   const coverUrl = extractCoverFromHtml(html, url);
   const coverObj = await fetchCoverBuffer(coverUrl);
 
-  const chapters = extractChaptersFromHtml(html, url);
+  let chapters = await discoverPaginatedChapters(url, html, logs);
   if (!chapters.length) chapters.push({ title: bookTitle, url });
 
   logs.push(`[${nowTime()}] Tìm thấy ${chapters.length} mục chương.`);

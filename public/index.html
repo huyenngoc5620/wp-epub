@@ -659,6 +659,26 @@
       });
     }
 
+    function drawImageContainCover(ctx, img, canvas) {
+      const iw = img.naturalWidth || img.width || 1;
+      const ih = img.naturalHeight || img.height || 1;
+      const cw = canvas.width;
+      const ch = canvas.height;
+      // Nền mờ đồng bộ để không bị bóp méo ảnh bìa gốc
+      ctx.save();
+      ctx.filter = 'blur(18px) brightness(0.75)';
+      const bgScale = Math.max(cw / iw, ch / ih);
+      const bgW = iw * bgScale;
+      const bgH = ih * bgScale;
+      ctx.drawImage(img, (cw - bgW) / 2, (ch - bgH) / 2, bgW, bgH);
+      ctx.restore();
+
+      const scale = Math.min(cw / iw, ch / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      ctx.drawImage(img, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+    }
+
     async function renderCoverPreview() {
       const canvas = $('coverCanvas');
       const ctx = canvas.getContext('2d');
@@ -753,11 +773,11 @@
 
       if (state.coverMode === 'upload' && state.uploadedDataUrl) {
         const img = new Image();
-        img.onload = () => { ctx.drawImage(img, 0, 0, canvas.width, canvas.height); syncCoverThumbs(canvas.toDataURL('image/png')); };
+        img.onload = () => { drawImageContainCover(ctx, img, canvas); syncCoverThumbs(canvas.toDataURL('image/png')); };
         img.src = state.uploadedDataUrl;
       } else if (state.coverMode === 'real' && state.preview?.hasRealCover && state.preview?.coverUrl) {
         const img = new Image();
-        img.onload = () => { ctx.drawImage(img, 0, 0, canvas.width, canvas.height); syncCoverThumbs(canvas.toDataURL('image/png')); };
+        img.onload = () => { drawImageContainCover(ctx, img, canvas); syncCoverThumbs(canvas.toDataURL('image/png')); };
         img.onerror = async () => {
           const tpl = TEMPLATES[state.templateIdx] || TEMPLATES[0];
           ctx.fillStyle = '#1d4d3b'; ctx.fillRect(0, 0, canvas.width, canvas.height);
