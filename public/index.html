@@ -120,22 +120,14 @@
     .receipt-card::after {
       content: "";
       position: absolute;
-      left: -1px;
-      right: -1px;
-      height: 10px;
-      background-repeat: repeat-x;
+      left: 0;
+      right: 0;
+      height: 6px;
+      background-size: 18px 6px;
+      background-repeat: round no-repeat;
     }
-    .receipt-card::before {
-      top: -10px;
-      background-image: radial-gradient(circle at 8px 10px, #ffffff 7px, transparent 7.5px);
-      background-size: 16px 10px;
-    }
-    .receipt-card::after {
-      bottom: -10px;
-      background-image: radial-gradient(circle at 8px 0, #ffffff 7px, transparent 7.5px);
-      background-size: 16px 10px;
-      filter: drop-shadow(0 2px 1px rgba(18, 36, 28, 0.05));
-    }
+    .receipt-card::before { top: 0; background-image: radial-gradient(circle at 9px 0, var(--bg-sheet) 5.5px, transparent 6px); }
+    .receipt-card::after { bottom: 0; background-image: radial-gradient(circle at 9px 6px, var(--bg-sheet) 5.5px, transparent 6px); }
 
     .receipt-head {
       display: flex;
@@ -665,13 +657,16 @@
       const cw = canvas.width;
       const ch = canvas.height;
       // Nền mờ đồng bộ để không bị bóp méo ảnh bìa gốc
-      ctx.save();
-      ctx.filter = 'blur(18px) brightness(0.75)';
-      const bgScale = Math.max(cw / iw, ch / ih);
-      const bgW = iw * bgScale;
-      const bgH = ih * bgScale;
-      ctx.drawImage(img, (cw - bgW) / 2, (ch - bgH) / 2, bgW, bgH);
-      ctx.restore();
+      // Làm mờ bằng cách thu thật nhỏ rồi phóng to (chạy được trên iOS)
+      const small = document.createElement('canvas');
+      small.width = 24; small.height = Math.round(24 * ch / cw);
+      const bgScale = Math.max(small.width / iw, small.height / ih);
+      small.getContext('2d').drawImage(img, (small.width - iw * bgScale) / 2, (small.height - ih * bgScale) / 2, iw * bgScale, ih * bgScale);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(small, 0, 0, cw, ch);
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.fillRect(0, 0, cw, ch);
 
       const scale = Math.min(cw / iw, ch / ih);
       const dw = iw * scale;
@@ -979,7 +974,14 @@
     }
 
     $('homeForm').onsubmit = (e) => { e.preventDefault(); fetchPreview($('urlInput').value.trim()); };
-    $('pasteBtn').onclick = async () => { try { $('urlInput').value = (await navigator.clipboard.readText()).trim(); } catch {} };
+    $('pasteBtn').onclick = async () => {
+      const input = $('urlInput');
+      let text = '';
+      try { text = (await navigator.clipboard.readText()).trim(); } catch (e) { console.warn('paste', e); }
+      if (text) { input.value = (text.match(/https?:\/\/\S+/) || [text])[0]; return; }
+      input.placeholder = 'Chạm giữ ô này → Dán';
+      input.focus();
+    };
     document.querySelectorAll('.shelf-item').forEach((item) => {
       item.onclick = () => {
         const idx = Number(item.dataset.tpl || 0);

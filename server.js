@@ -210,10 +210,11 @@ function extractChaptersFromHtml(html, baseUrl) {
   const baseObj = new URL(baseUrl);
   const basePath = baseObj.pathname.replace(/\/+$/, "");
 
-  const contentMatch =
-    html.match(/<div[^>]+class=["'][^"']*(?:entry-content|post-content|article-content)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i) ||
-    html.match(/<article[^>]*>([\s\S]*?)<\/article>/i);
-  const scope = contentMatch ? contentMatch[1] : html;
+  // Lấy từ đầu nội dung bài đến trước phần bình luận (không dừng ở </div> đầu tiên)
+  const start = html.search(/<div[^>]+class=["'][^"']*(?:entry-content|post-content|article-content)/i);
+  let scope = start >= 0 ? html.slice(start) : html;
+  const end = scope.search(/<[^>]+(?:id=["'](?:comments|respond|jp-post-flair)["']|class=["'][^"']*(?:sharedaddy|comments-area))|<\/article>/i);
+  if (end > 0) scope = scope.slice(0, end);
 
   const anchorRe = /<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m;
@@ -227,7 +228,7 @@ function extractChaptersFromHtml(html, baseUrl) {
       continue;
     }
     if (absObj.hostname !== baseObj.hostname) continue;
-    if (/(category|tag|author|page|feed|wp-login|wp-admin|comments)/i.test(absObj.pathname)) continue;
+    if (/\/(category|tag|author|page|feed|wp-login\.php|wp-admin|comments)(\/|$)/i.test(absObj.pathname)) continue;
 
     const text = stripTags(m[2]).replace(/\s+/g, " ").trim();
     if (!text || text.length > 160) continue;
@@ -236,7 +237,8 @@ function extractChaptersFromHtml(html, baseUrl) {
     const looksLikeChapter =
       isChildOfStory ||
       /(chương|chuong|chapter|ch\.?\s*\d+|hồi|quyển|phần|ngoại truyện|phiên ngoại|phúc lợi|ep\.?\s*\d+|vol\.?\s*\d+)/i.test(text) ||
-      /\/(chuong|chapter|chap|c)-?\d+/i.test(absObj.pathname);
+      /^c\s*\.?\s*\d+/i.test(text) ||
+      /[\/-](chuong|chapter|chap|c)-?\d+(-|\/|$)/i.test(absObj.pathname);
 
     if (!looksLikeChapter || seen.has(abs)) continue;
     seen.add(abs);
